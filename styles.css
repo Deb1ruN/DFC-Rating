@@ -25,11 +25,22 @@ body { min-height: 100vh; padding-top: var(--navbar-h); overflow-x: clip; }
 }
 .nav-left { display: flex; align-items: center; gap: 16px; flex: 1; min-width: 0; overflow-x: auto; }
 .nav-left::-webkit-scrollbar { height: 0; display: none; }
+.nav-brand { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.nav-brand-icon {
+  width: 40px; height: 40px; border-radius: 8px; object-fit: cover;
+  border: 2px solid var(--c-border); background: #0b1220; flex-shrink: 0;
+}
+.nav-title-wrap { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
 .nav-title {
-  font-size: 22px; font-weight: 700;
+  font-size: 22px; font-weight: 700; line-height: 1.28;
+  padding-bottom: 3px; margin-bottom: -2px;
   background: linear-gradient(135deg, #1e293b, #475569);
   -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
   white-space: nowrap; flex-shrink: 0;
+}
+.nav-version {
+  margin-top: 2px; color: var(--c-light); font-size: 10px; font-weight: 600;
+  line-height: 1; letter-spacing: 0.02em; white-space: nowrap;
 }
 .nav-menu { display: flex; gap: 4px; flex-shrink: 0; }
 .nav-btn {
@@ -652,10 +663,32 @@ body { min-height: 100vh; padding-top: var(--navbar-h); overflow-x: clip; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 18px;
+  gap: 8px;
+  margin-bottom: 12px;
   flex-wrap: wrap;
 }
+.detail-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+.detail-header .btn-download {
+  background: #0f766e;
+  color: #fff;
+}
+.detail-header .btn-download:hover:not(:disabled) { background: #115e59; }
+.detail-header .btn-download.is-success { background: var(--c-success); }
+.detail-header .btn-download.is-busy { opacity: 0.72; cursor: wait; }
+.detail-header .btn-copy-download {
+  background: #fff;
+  color: #0f766e;
+  border: 1.5px solid #99f6e4;
+  white-space: nowrap;
+}
+.detail-header .btn-copy-download:hover:not(:disabled) { background: #f0fdfa; border-color: #5eead4; }
+.detail-header .btn-copy-download.is-success { background: #ecfdf5; border-color: #86efac; color: #15803d; }
 .detail-header .detail-back-btn {
   display: inline-flex;
   align-items: center;
@@ -676,12 +709,12 @@ body { min-height: 100vh; padding-top: var(--navbar-h); overflow-x: clip; }
 .detail-art-wrap {
   display: flex;
   justify-content: center;
-  margin-bottom: 22px;
+  margin-bottom: 14px;
   padding: 0 4px;
 }
 .detail-art {
-  width: 90%;
-  max-width: 600px;
+  width: 78%;
+  max-width: 520px;
   aspect-ratio: 16 / 9;
   border-radius: 16px;
   overflow: hidden;
@@ -720,23 +753,23 @@ body { min-height: 100vh; padding-top: var(--navbar-h); overflow-x: clip; }
 .detail-body {
   display: grid;
   grid-template-columns: 1fr 320px;
-  gap: 20px;
-  margin-bottom: 20px;
+  gap: 16px;
+  margin-bottom: 16px;
 }
 
 .detail-info-card {
   background: #fff;
   border: 1px solid var(--c-border-l);
   border-radius: 16px;
-  padding: 22px 26px;
+  padding: 18px 22px;
   box-shadow: 0 2px 8px rgba(0,0,0,0.03);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 11px;
   min-width: 0;
 }
 .detail-name {
-  font-size: 28px;
+  font-size: 26px;
   font-weight: 700;
   color: var(--c-text);
   line-height: 1.3;
@@ -745,9 +778,9 @@ body { min-height: 100vh; padding-top: var(--navbar-h); overflow-x: clip; }
 .detail-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
-  font-size: 15px;
+  font-size: 14px;
 }
 .detail-row .detail-label {
   font-weight: 500;
@@ -814,15 +847,70 @@ body { min-height: 100vh; padding-top: var(--navbar-h); overflow-x: clip; }
   line-height: 1.55;
 }
 
+@keyframes detail-download-modal-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.detail-download-modal[hidden] { display: none; }
+.detail-download-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.52);
+  backdrop-filter: blur(2px);
+}
+.detail-download-dialog {
+  width: min(430px, 100%);
+  padding: 24px 24px 20px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+  text-align: center;
+  animation: detail-download-modal-in 0.18s ease-out;
+}
+.detail-download-icon {
+  font-size: 32px;
+  line-height: 1;
+  margin-bottom: 10px;
+}
+.detail-download-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--c-text);
+  margin-bottom: 8px;
+}
+.detail-download-message {
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--c-muted);
+  margin-bottom: 18px;
+  word-break: break-word;
+}
+.detail-download-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.detail-download-actions .btn {
+  min-width: 96px;
+  justify-content: center;
+}
+.detail-download-actions [hidden] { display: none !important; }
+
 .detail-stats-card {
   background: #fff;
   border: 1px solid var(--c-border-l);
   border-radius: 16px;
-  padding: 18px 20px;
+  padding: 16px 18px;
   box-shadow: 0 2px 8px rgba(0,0,0,0.03);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   align-self: start;
 }
 .detail-stats-title {
@@ -1206,7 +1294,10 @@ body { min-height: 100vh; padding-top: var(--navbar-h); overflow-x: clip; }
 @media (max-width: 900px) {
   :root { --navbar-h: 60px; }
   .navbar { padding: 0 12px; gap: 8px; }
+  .nav-brand { gap: 8px; }
+  .nav-brand-icon { width: 34px; height: 34px; border-radius: 8px; }
   .nav-title { font-size: 17px; }
+  .nav-version { font-size: 9px; margin-top: 1px; }
   .nav-btn { padding: 6px 12px; font-size: 12px; }
   .nav-avatar { width: 34px; height: 34px; }
   .nav-player-name { font-size: 12px; max-width: 100px; }
@@ -1247,7 +1338,10 @@ body { min-height: 100vh; padding-top: var(--navbar-h); overflow-x: clip; }
 
 @media (max-width: 600px) {
   .nav-left { gap: 10px; }
+  .nav-brand { gap: 7px; }
+  .nav-brand-icon { width: 30px; height: 30px; border-radius: 8px; }
   .nav-title { font-size: 15px; }
+  .nav-version { font-size: 8.5px; margin-top: 1px; }
   .nav-btn { padding: 5px 10px; font-size: 11px; }
   .nav-avatar { width: 30px; height: 30px; }
   .nav-player-name { max-width: 80px; }
@@ -2587,6 +2681,34 @@ body {
   }
 
   .dev-modal-actions .btn {
+    flex: 1;
+  }
+}
+
+@media (max-width: 640px) {
+  .detail-header {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .detail-header-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .detail-header-actions .btn {
+    flex: 1 1 0;
+    justify-content: center;
+    padding-left: 8px;
+    padding-right: 8px;
+    font-size: 12px;
+  }
+
+  .detail-download-dialog {
+    padding: 22px 18px 18px;
+  }
+
+  .detail-download-actions .btn {
     flex: 1;
   }
 }

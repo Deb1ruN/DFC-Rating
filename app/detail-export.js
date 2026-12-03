@@ -50,18 +50,18 @@ function loadExportCoverImage(url, timeoutMs) {
   });
 }
 
-async function resolveDetailExportCover(chartId) {
+async function resolveDetailExportCover(chartId, coverKey = '') {
   // 原图优先；超时/失败回退缩略图；最后回退占位图
-  const fullUrl = chartId
-    ? await withTimeout(getIllustration(chartId, 'full'), 2200)
+  const fullUrl = (chartId || coverKey)
+    ? await withTimeout(getIllustration(chartId, 'full', coverKey), 2200)
     : null;
   if (fullUrl) {
     const fullImg = await loadExportCoverImage(fullUrl, DETAIL_EXPORT_FULL_TIMEOUT);
     if (fullImg) return { url: fullUrl, img: fullImg };
   }
 
-  const thumbUrl = chartId
-    ? await withTimeout(getIllustration(chartId, 'thumb'), 1800)
+  const thumbUrl = (chartId || coverKey)
+    ? await withTimeout(getIllustration(chartId, 'thumb', coverKey), 1800)
     : null;
   if (thumbUrl) {
     const thumbImg = await loadExportCoverImage(thumbUrl, DETAIL_EXPORT_THUMB_TIMEOUT);
@@ -125,7 +125,7 @@ async function detailExportImage() {
   const rankText = idxInB50 >= 0 ? ('#' + (idxInB50 + 1)) : '未进入 B50';
 
   // 曲绘：原图 → 缩略图 → 占位图逐级回退
-  const cover = await resolveDetailExportCover(song.chartId);
+  const cover = await resolveDetailExportCover(song.chartId, song.coverKey);
   const illustUrl = cover.url;
   const imgSize = cover.img
     ? { w: cover.img.naturalWidth, h: cover.img.naturalHeight }
@@ -141,8 +141,8 @@ async function detailExportImage() {
     artH = Math.round(imgSize.h * scale);
   }
 
-  // 头像（仅使用本地上传的 DataURL）
-  const avatarSrc = localAvatarDataURL || '';
+  // 头像：优先本地上传的 DataURL，未上传时使用网站图标
+  const avatarSrc = localAvatarDataURL || SITE_ICON_URL;
   const pName = playerName || '未命名玩家';
 
   // STACC 颜色
@@ -256,10 +256,8 @@ function buildSoloExportHTML(d) {
       <div class="arrow-value" style="color:${d.staccColor};">${d.acc.toFixed(2)}%</div>
     </div>`;
 
-  // 头像
-  const avatarHTML = d.avatarSrc
-    ? `<img class="solo-avatar" src="${d.avatarSrc}" alt="" />`
-    : '';
+  // 头像（未上传时显示网站图标）
+  const avatarHTML = `<img class="solo-avatar" src="${d.avatarSrc || SITE_ICON_URL}" alt="" />`;
 
   return `
     <style>
@@ -585,8 +583,342 @@ function buildSoloExportHTML(d) {
   `;
 }
 
+// 谱面下载：试点阶段只启用 data-chart-downloads.js 中的地址
+let detailDownloadBusy = false;
+let detailDownloadResetTimer = null;
+let detailCopyLinkBusy = false;
+let detailCopyResetTimer = null;
+
+function safeDownloadKeyPart(value) {
+  return String(value ?? '').trim().replace(/[^0-9A-Za-z_-]/g, '');
+}
+
+function normalizeDownloadName(value) {
+  return String(value ?? '').normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+function canonicalDownloadNumber(value) {
+  if (value === null || value === undefined || value === '') return '';
+  const num = Number(value);
+  return Number.isFinite(num) ? String(num) : String(value).trim();
+}
+
+async function shortDownloadHash(text) {
+  const data = new TextEncoder().encode(text);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('')
+    .slice(0, 12);
+}
+
+function detailDownloadKeySync(item) {
+  if (!item || item.isSegment) return '';
+  if (item.chartId !== null && item.chartId !== undefined && String(item.chartId).trim() !== '') {
+    return 'id-' + safeDownloadKeyPart(item.chartId);
+  }
+  return '';
+}
+
+async function detailDownloadKey(item) {
+  if (!item) return '';
+  if (item.isSegment) {
+    const raw = [
+      'segment',
+      normalizeDownloadName(item.name),
+      normalizeDownloadName(item.charter),
+      canonicalDownloadNumber(item.difficulty),
+      JSON.stringify(item.notes || [])
+    ].join('|');
+    return 'seg-' + await shortDownloadHash(raw);
+  }
+  const syncKey = detailDownloadKeySync(item);
+  if (syncKey) return syncKey;
+  const raw = normalizeDownloadName(item.name) + '|' + canonicalDownloadNumber(item.constant);
+  return 'nc-' + await shortDownloadHash(raw);
+}
+
+function setDetailDownloadButton(state) {
+  if (!detailDownloadBtn) return;
+  detailDownloadBtn.classList.toggle('is-success', state === 'success');
+  detailDownloadBtn.classList.toggle('is-busy', state === 'busy');
+  detailDownloadBtn.disabled = state === 'busy';
+  detailDownloadBtn.textContent = state === 'success'
+    ? '✅ 已开始下载'
+    : (state === 'busy' ? '⬇ 下载中…' : '⬇ 下载谱面');
+}
+
+function showDetailDownloadModal(title, message, url) {
+  if (!detailDownloadModal) return;
+  detailDownloadIcon.textContent = /暂无|没有|未上传/.test(title) ? '📭' : '⚠️';
+  detailDownloadTitle.textContent = title;
+  detailDownloadMessage.textContent = message;
+  if (url) {
+    detailDownloadFallback.href = url;
+    detailDownloadFallback.hidden = false;
+  } else {
+    detailDownloadFallback.hidden = true;
+    detailDownloadFallback.removeAttribute('href');
+  }
+  detailDownloadModal.hidden = false;
+  requestAnimationFrame(() => detailDownloadClose.focus());
+}
+
+function closeDetailDownloadModal() {
+  if (!detailDownloadModal) return;
+  detailDownloadModal.hidden = true;
+}
+
+// 下载统一走 fetch + Blob。
+// 之前把地址交给隐藏 iframe 的原生导航下载，浏览器会走 jsdmirror 的
+// 导航下载通道；实测该通道只有约 100KB/s，而 fetch 能走快速缓存通道。
+// 因此这里不再使用 iframe，保证下载速度。
+let detailDownloadAbort = null;
+
+function updateDownloadProgress(received, total) {
+  if (!detailDownloadBtn) return;
+  if (total > 0) {
+    const percent = Math.max(0, Math.min(100, Math.round((received / total) * 100)));
+    detailDownloadBtn.textContent = `⬇ 下载中 ${percent}%`;
+  } else {
+    detailDownloadBtn.textContent = '⬇ 下载中…';
+  }
+}
+
+function currentDownloadUrlSync() {
+  if (!detailCurrentSong) return null;
+  if (!window.CHART_DOWNLOADS || typeof window.CHART_DOWNLOADS !== 'object') return null;
+  const key = detailDownloadKeySync(detailCurrentSong);
+  if (!key) return null;
+  return { key, url: window.CHART_DOWNLOADS[key] || '' };
+}
+
+async function resolveCurrentDownloadTarget() {
+  if (!detailCurrentSong) {
+    showDetailDownloadModal('无法下载', '当前没有可下载的谱面。');
+    return null;
+  }
+  if (!window.CHART_DOWNLOADS || typeof window.CHART_DOWNLOADS !== 'object') {
+    showDetailDownloadModal('无法下载', '下载映射文件未加载，请刷新页面后重试。');
+    return null;
+  }
+  let key = detailDownloadKeySync(detailCurrentSong);
+  if (!key) {
+    try {
+      key = await detailDownloadKey(detailCurrentSong);
+    } catch (err) {
+      console.warn('生成下载标识失败:', err);
+      showDetailDownloadModal('无法下载', '生成谱面下载标识失败，请刷新页面后重试。');
+      return null;
+    }
+  }
+  const url = window.CHART_DOWNLOADS[key];
+  if (!url) {
+    showDetailDownloadModal(
+      '暂无下载地址',
+      '该谱面尚未上传到下载仓库，或当前试点映射中还没有启用它的下载地址。'
+    );
+    return null;
+  }
+  return { key, url };
+}
+
+async function startChartDownload(url, key) {
+  if (!url || !key) return;
+  detailDownloadBusy = true;
+  setDetailDownloadButton('busy');
+  const wasIllustSuspended = typeof illustSuspended !== 'undefined' && illustSuspended;
+  if (!wasIllustSuspended && typeof suspendIllustLoading === 'function') {
+    suspendIllustLoading(true);
+  }
+  if (typeof abortB50CoverPreload === 'function') {
+    abortB50CoverPreload();
+  }
+
+  const controller = new AbortController();
+  detailDownloadAbort = controller;
+  const timeout = setTimeout(() => controller.abort(), 180000);
+  try {
+    const response = await fetch(url, {
+      cache: 'no-store',
+      priority: 'high',
+      signal: controller.signal
+    });
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const total = Number(response.headers.get('Content-Length')) || 0;
+    let blob;
+    if (response.body && response.body.getReader) {
+      const reader = response.body.getReader();
+      const chunks = [];
+      let received = 0;
+      updateDownloadProgress(0, total);
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        received += value.length;
+        updateDownloadProgress(received, total);
+      }
+      blob = new Blob(chunks, { type: 'application/octet-stream' });
+    } else {
+      blob = await response.blob();
+    }
+
+    if (!blob || blob.size <= 0) {
+      throw new Error('下载内容为空');
+    }
+
+    const blobUrl = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = blobUrl;
+    anchor.download = `${key}.pez`;
+    anchor.style.display = 'none';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 30000);
+
+    setDetailDownloadButton('success');
+  } catch (err) {
+    if (err && err.name === 'AbortError') {
+      showDetailDownloadModal('下载超时', '下载等待时间过长，请检查网络后重试。', url);
+    } else {
+      console.warn('谱面下载失败:', err);
+      showDetailDownloadModal(
+        '下载失败',
+        '下载请求未能完成。可能是网络波动或下载源限制，可以尝试打开原地址。',
+        url
+      );
+    }
+    setDetailDownloadButton('idle');
+  } finally {
+    clearTimeout(timeout);
+    if (detailDownloadAbort === controller) detailDownloadAbort = null;
+    detailDownloadBusy = false;
+    if (!wasIllustSuspended && typeof resumeIllustLoading === 'function') {
+      resumeIllustLoading();
+    }
+    if (typeof scheduleB50CoverPreload === 'function') {
+      scheduleB50CoverPreload(2500);
+    }
+    clearTimeout(detailDownloadResetTimer);
+    detailDownloadResetTimer = setTimeout(() => {
+      if (detailDownloadBtn && detailDownloadBtn.classList.contains('is-success')) {
+        setDetailDownloadButton('idle');
+      }
+    }, 1600);
+  }
+}
+
+async function downloadCurrentChart() {
+  if (detailDownloadBusy) return;
+
+  const immediate = currentDownloadUrlSync();
+  if (immediate) {
+    if (!immediate.url) {
+      showDetailDownloadModal(
+        '暂无下载地址',
+        '该谱面尚未上传到下载仓库，或当前试点映射中还没有启用它的下载地址。'
+      );
+      return;
+    }
+    await startChartDownload(immediate.url, immediate.key);
+    return;
+  }
+
+  const target = await resolveCurrentDownloadTarget();
+  if (!target) return;
+  await startChartDownload(target.url, target.key);
+}
+
+async function writeDownloadLinkToClipboard(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return;
+    } catch (err) {
+      // 某些浏览器/权限状态下 clipboard API 会拒绝，继续走兼容路径。
+    }
+  }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.left = '-9999px';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  const ok = document.execCommand('copy');
+  ta.remove();
+  if (!ok) throw new Error('clipboard unavailable');
+}
+
+async function copyCurrentDownloadLink() {
+  if (detailCopyLinkBusy) return;
+  detailCopyLinkBusy = true;
+  let url = '';
+  try {
+    // 有 Phira ID 时先同步取地址，尽量在用户点击手势内调用剪贴板 API。
+    let target = currentDownloadUrlSync();
+    if (target && !target.url) {
+      showDetailDownloadModal(
+        '暂无下载地址',
+        '该谱面尚未上传到下载仓库，或当前试点映射中还没有启用它的下载地址。'
+      );
+      return;
+    }
+    if (!target) target = await resolveCurrentDownloadTarget();
+    if (!target) return;
+    url = target.url;
+    await writeDownloadLinkToClipboard(url);
+    detailCopyLinkBtn.classList.add('is-success');
+    detailCopyLinkBtn.textContent = '✅ 已复制链接';
+    clearTimeout(detailCopyResetTimer);
+    detailCopyResetTimer = setTimeout(() => {
+      detailCopyLinkBtn.classList.remove('is-success');
+      detailCopyLinkBtn.textContent = '🔗 获取下载链接';
+    }, 1600);
+  } catch (err) {
+    console.warn('复制下载链接失败:', err);
+    showDetailDownloadModal(
+      '复制失败',
+      '浏览器拒绝访问剪贴板，请手动复制下载地址。',
+      url
+    );
+  } finally {
+    detailCopyLinkBusy = false;
+  }
+}
+
+if (detailDownloadBtn) {
+  detailDownloadBtn.addEventListener('click', downloadCurrentChart);
+}
+if (detailCopyLinkBtn) {
+  detailCopyLinkBtn.addEventListener('click', copyCurrentDownloadLink);
+}
+if (detailDownloadClose) {
+  detailDownloadClose.addEventListener('click', closeDetailDownloadModal);
+}
+if (detailDownloadFallback) {
+  detailDownloadFallback.addEventListener('click', closeDetailDownloadModal);
+}
+if (detailDownloadModal) {
+  detailDownloadModal.addEventListener('click', (e) => {
+    if (e.target === detailDownloadModal) closeDetailDownloadModal();
+  });
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && detailDownloadModal && !detailDownloadModal.hidden) {
+    e.stopImmediatePropagation();
+    closeDetailDownloadModal();
+  }
+}, true);
+
 // 返回按钮
 detailBackBtn.addEventListener('click', () => {
+  closeDetailDownloadModal();
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.dataset.page === 'preview'));
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.page === 'preview'));
   detailCurrentSong = null;

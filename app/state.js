@@ -73,6 +73,14 @@ const previewModeButtons = document.querySelectorAll('.preview-mode-btn');
 // 详情页 DOM
 const detailBackBtn = $('detailBackBtn');
 const detailExportBtn = $('detailExportBtn');
+const detailDownloadBtn = $('detailDownloadBtn');
+const detailCopyLinkBtn = $('detailCopyLinkBtn');
+const detailDownloadModal = $('detailDownloadModal');
+const detailDownloadIcon = $('detailDownloadIcon');
+const detailDownloadTitle = $('detailDownloadTitle');
+const detailDownloadMessage = $('detailDownloadMessage');
+const detailDownloadFallback = $('detailDownloadFallback');
+const detailDownloadClose = $('detailDownloadClose');
 const detailArtImg = $('detailArtImg');
 const detailLoadingImg = $('detailLoadingImg');
 const detailArtPh = $('detailArtPh');

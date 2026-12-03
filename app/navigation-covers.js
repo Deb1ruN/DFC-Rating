@@ -29,9 +29,30 @@ songTableBodyWrap.addEventListener('scroll', () => {
 // ============================================================
 // 10. 曲绘 / 谱面元数据加载
 // ============================================================
-async function getIllustration(chartId, size = 'thumb') {
-  if (!chartId) return null;
-  const key = String(chartId);
+async function prepareCoverKeys() {
+  if (typeof detailDownloadKey !== 'function') return;
+  const items = [];
+  if (Array.isArray(SONG_DATA)) items.push(...SONG_DATA);
+  if (Array.isArray(SEG_DATA)) items.push(...SEG_DATA);
+  await Promise.all(items.map(async (item) => {
+    if (!item || item.coverKey) return;
+    try {
+      const chartId = item.chartId === null || item.chartId === undefined
+        ? ''
+        : String(item.chartId).trim();
+      item.coverKey = chartId || await detailDownloadKey(item);
+    } catch (e) {
+      item.coverKey = '';
+    }
+  }));
+}
+
+async function getIllustration(chartId, size = 'thumb', coverKey = '') {
+  const idKey = (chartId !== null && chartId !== undefined && String(chartId).trim() !== '')
+    ? String(chartId)
+    : '';
+  const key = idKey || String(coverKey || '').trim();
+  if (!key) return null;
   await localCoverManifestReady;
 
   // 【优化】优先读取本地 manifest，直接返回，绝不排队等待
@@ -53,11 +74,14 @@ async function getIllustration(chartId, size = 'thumb') {
     }
   }
 
+  // 无 Phira ID 的谱面只查本地 manifest，不回退到 Phira API
+  if (!idKey) return null;
+
   // 只有在本地没有 manifest 缓存时，才进入队列去请求 Phira API
   if (illustPending.has(key)) return illustPending.get(key);
 
   const p = runIllustTask(() =>
-    fetch(`${API_BASE}/chart/${chartId}`)
+    fetch(`${API_BASE}/chart/${idKey}`)
       .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(d => d.illustration || null)
   )
@@ -137,6 +161,7 @@ function pumpIllustTaskQueue() {
 // 真正发起曲绘加载（从 observer 回调和恢复流程里调用）
 function loadArtBox(el) {
   const chartId = el.dataset.chartid;
+  const coverKey = el.dataset.coverkey || '';
   const img = el.querySelector('img');
   const ph = el.querySelector('.art-ph');
 
@@ -145,12 +170,12 @@ function loadArtBox(el) {
     if (ph) ph.style.display = 'none';
   };
 
-  if (!chartId) {
+  if (!chartId && !coverKey) {
     showImage(NO_COVER_URL);
     return;
   }
-  // 表格缩略图 → 使用 thumb
-  getIllustration(chartId, 'thumb').then(url => {
+  // 表格缩略图 → 使用 thumb；无 Phira ID 时使用 downloadKey
+  getIllustration(chartId, 'thumb', coverKey).then(url => {
     showImage(url || NO_COVER_URL);
   });
 }
@@ -208,21 +233,23 @@ async function preloadAllFullCovers() {
   }
 
   // 段位原图优先预加载（数量少，且此前缺少预热）；单曲随后继续预加载
-  const coverChartIds = new Set();
+  const coverKeys = new Set();
   SEG_DATA.forEach(seg => {
-    if (seg.chartId) coverChartIds.add(String(seg.chartId));
+    const key = seg.coverKey || (seg.chartId ? String(seg.chartId) : '');
+    if (key && localCoverManifest[key]) coverKeys.add(key);
   });
   SONG_DATA.forEach(song => {
-    if (song.chartId && localCoverManifest[String(song.chartId)]) coverChartIds.add(String(song.chartId));
+    const key = song.coverKey || (song.chartId ? String(song.chartId) : '');
+    if (key && localCoverManifest[key]) coverKeys.add(key);
   });
 
-  const chartIds = [...coverChartIds];
-  const total = chartIds.length;
+  const keys = [...coverKeys];
+  const total = keys.length;
   let loadedCount = 0;
 
   console.log(`📷 开始预加载原图，共 ${total} 张`);
 
-  for (const id of chartIds) {
+  for (const key of keys) {
     if (preloadAborted) break;
 
     // 如果当前有查询等任务在跑，暂停预加载（每 500ms 检查一次）
@@ -231,14 +258,10 @@ async function preloadAllFullCovers() {
     }
     if (preloadAborted) break;
 
-    let url = null;
-    const entry = localCoverManifest[id];
-    if (entry && typeof entry === 'object' && entry.full) {
-      url = `${FULL_BASE_URL}/full/${entry.full}`;
-    } else {
-      // 段位可能存在本地缩略图但 manifest 缺条目；仍然尝试取原图并预加载
-      try { url = await getIllustration(id, 'full'); } catch (e) {}
-    }
+    const entry = localCoverManifest[key];
+    const url = entry && typeof entry === 'object' && entry.full
+      ? `${FULL_BASE_URL}/full/${entry.full}`
+      : null;
     if (!url) continue;
 
     // 走统一队列，与缩略图共享并发限制；查询时队列冻结会自动推迟
@@ -268,22 +291,26 @@ function abortPreload() {
   preloadRunning = false;
 }
 
-function makeArtBox(chartId) {
+function makeArtBox(chartId, coverKey = '') {
   const div = document.createElement('div');
   div.className = 'art-box';
   div.dataset.chartid = chartId || '';
-  if (!chartId) {
-    // 无 chartId：直接显示占位图
+  div.dataset.coverkey = coverKey || '';
+  if (!chartId && !coverKey) {
+    // 无 chartId 且无 downloadKey：直接显示占位图
     div.innerHTML = `<img src="${NO_COVER_URL}" alt="无曲绘" />`;
   } else {
-    // 有 chartId：加入自动降级逻辑
+    // 有本地 key 或 chartId：加入自动降级逻辑
     div.innerHTML = `<img style="display:none;" alt="" /><div class="art-ph">无图</div>`;
   }
   return div;
 }
-function artBoxHtml(chartId) {
-  if (!chartId) {
+function artBoxHtml(chartId, coverKey = '') {
+  if (!chartId && !coverKey) {
     return `<div class="art-box"><img src="${NO_COVER_URL}" alt="无曲绘" /></div>`;
   }
-  return `<div class="art-box" data-chartid="${chartId}"><img style="display:none;" alt="" /><div class="art-ph">无图</div></div>`;
+  const attr = chartId
+    ? `data-chartid="${escapeHtml(String(chartId))}"`
+    : `data-coverkey="${escapeHtml(String(coverKey))}"`;
+  return `<div class="art-box" ${attr}><img style="display:none;" alt="" /><div class="art-ph">无图</div></div>`;
 }

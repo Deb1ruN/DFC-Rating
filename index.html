@@ -4,14 +4,24 @@
 <link rel="stylesheet" href="styles.css">
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes" />
-<title>DFC Rating计算 · v5.13.2</title>
+<title>DFC Rating计算 · v5.15.1</title>
+<link rel="icon" type="image/png" href="site-icon.png" />
+<link rel="preload" as="image" href="site-icon.png" />
+<link rel="preconnect" href="https://cdn.jsdmirror.com" />
+<link rel="preconnect" href="https://raw.githubusercontent.com" />
 <script src="./html2canvas.min.js"></script>
 </head>
 <body>
 
 <header class="navbar">
   <div class="nav-left">
-    <div class="nav-title">🎵 DFC Rating计算</div>
+    <div class="nav-brand">
+      <img class="nav-brand-icon" src="site-icon.png" alt="DFC Rating 图标" width="40" height="40" />
+      <div class="nav-title-wrap">
+        <div class="nav-title">DFC Rating计算</div>
+        <div class="nav-version" id="navVersion">v5.15.1</div>
+      </div>
+    </div>
     <nav class="nav-menu">
       <button class="nav-btn active" data-page="main">主页面</button>
       <button class="nav-btn" data-page="preview">谱面预览</button>
@@ -190,7 +200,11 @@
   <section class="page" data-page="detail">
     <div class="detail-header">
       <button class="detail-back-btn" id="detailBackBtn">← 返回谱面预览</button>
-      <button class="btn btn-success" id="detailExportBtn">📷 导出图片</button>
+      <div class="detail-header-actions">
+        <button class="btn btn-download" id="detailDownloadBtn" type="button" title="通过快速下载通道下载谱面">⬇ 下载谱面</button>
+        <button class="btn btn-copy-download" id="detailCopyLinkBtn" type="button" title="复制谱面下载直链">🔗 获取下载链接</button>
+        <button class="btn btn-success" id="detailExportBtn">📷 导出图片</button>
+      </div>
     </div>
 
     <div class="detail-art-wrap">
@@ -317,7 +331,7 @@
   <section class="page" data-page="single">
     <div class="single-page-header">
       <h2>📊 单曲数据计算</h2>
-      <span class="badge">v5.13.2</span>
+      <span class="badge">v5.14.2</span>
     </div>
 
     <div class="benchmark-section">
@@ -381,6 +395,19 @@
       <div class="module-hint">Rating = 定数 × 倍率（倍率由STACC通过分段函数决定）</div>
     </div>
   </section>
+
+  <!-- 谱面下载提示 -->
+  <div class="detail-download-modal" id="detailDownloadModal" hidden>
+    <div class="detail-download-dialog" role="dialog" aria-modal="true" aria-labelledby="detailDownloadTitle">
+      <div class="detail-download-icon" id="detailDownloadIcon">⚠️</div>
+      <div class="detail-download-title" id="detailDownloadTitle">无法下载</div>
+      <div class="detail-download-message" id="detailDownloadMessage"></div>
+      <div class="detail-download-actions">
+        <a class="btn btn-outline" id="detailDownloadFallback" href="#" target="_blank" rel="noopener" hidden>打开下载地址</a>
+        <button class="btn btn-primary" id="detailDownloadClose" type="button">知道了</button>
+      </div>
+    </div>
+  </div>
 
   <!-- 段位计算 -->
   <section class="page" data-page="segment">
@@ -856,6 +883,8 @@
 
 <script src="data-songs.js" defer></script>
 <script src="data-segments.js" defer></script>
+<!-- 谱面下载映射：试点阶段只启用 dfc-rating-charts-01 -->
+<script src="data-chart-downloads.js" defer></script>
 <script src="rating-core.js" defer></script>
 <script src="utils.js" defer></script>
 <!-- app.js 已按功能拆分至 app/ 目录，defer 会按文档顺序执行，加载顺序不可随意调整 -->

@@ -505,7 +505,7 @@ function devSongCard(song) {
   const displayName = song.name || '未命名谱面';
   return `
     <div class="dev-item ${isNew ? 'is-new' : ''} ${isEdited ? 'is-edited' : ''} ${isPending ? 'is-pending' : ''} ${isDuplicate ? 'is-duplicate' : ''}" style="--dev-accent:${accent};">
-      ${artBoxHtml(song.chartId || '')}
+      ${artBoxHtml(song.chartId || '', song.coverKey || '')}
       <div class="dev-item-main">
         <div class="dev-item-title">
           <span class="dev-item-name" title="${escapeHtml(displayName)}">${escapeHtml(displayName)}</span>
@@ -542,7 +542,7 @@ function devSegmentCard(seg) {
   const displayName = seg.name || '未命名段位';
   return `
     <div class="dev-item ${isNew ? 'is-new' : ''} ${isEdited ? 'is-edited' : ''} ${isPending ? 'is-pending' : ''} ${isDuplicate ? 'is-duplicate' : ''}" style="--dev-accent:${accent};">
-      ${artBoxHtml(seg.chartId || '')}
+      ${artBoxHtml(seg.chartId || '', seg.coverKey || '')}
       <div class="dev-item-main">
         <div class="dev-item-title">
           <span class="dev-item-name" title="${escapeHtml(displayName)}">${escapeHtml(displayName)}</span>

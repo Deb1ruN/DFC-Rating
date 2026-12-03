@@ -330,7 +330,7 @@ function renderSegmentPreviewItem(seg) {
 
   return `
     <div class="preview-item" data-index="${seg.index}" style="--const-color:${constColor};">
-      ${artBoxHtml(seg.chartId || '')}
+      ${artBoxHtml(seg.chartId || '', seg.coverKey || '')}
       <div class="preview-info">
         <div class="preview-name" title="${escapeHtml(seg.name)}">${escapeHtml(seg.name)}</div>
         <div class="preview-meta">难度 ${difficultyDisplay} · Phira ID ${seg.chartId != null ? seg.chartId : '—'}</div>
@@ -349,6 +349,9 @@ function renderPreviewItem(data, rank, type) {
   const constant = data.constant;
   const rankPrefix = rank ? '#' + rank + ' ' : '';
   const songIndex = SONG_DATA.findIndex(s => s.internalId === (data.internalId || (name + '|' + constant + '|' + (chartId || ''))));
+  const coverKey = songIndex >= 0 && SONG_DATA[songIndex]
+    ? (SONG_DATA[songIndex].coverKey || '')
+    : (data.coverKey || '');
   const constColor = getConstColor(constant);
   const stableBadge = data.stable === false
     ? ' <span class="preview-stable-badge">非Stable</span>'
@@ -357,7 +360,7 @@ function renderPreviewItem(data, rank, type) {
   if (type === 'untouched') {
     return `
       <div class="preview-item" data-index="${songIndex}" style="--const-color:${constColor};">
-        ${artBoxHtml(chartId)}
+        ${artBoxHtml(chartId, coverKey)}
         <div class="preview-info">
           <div class="preview-name" title="${escapeHtml(name)}">${rankPrefix}${escapeHtml(name)}</div>
           <div class="preview-meta">定数 ${constant} · Chart ID ${chartId || '—'}${stableBadge}</div>
@@ -374,7 +377,7 @@ function renderPreviewItem(data, rank, type) {
 
   return `
     <div class="preview-item" data-index="${songIndex}" style="--const-color:${constColor};">
-      ${artBoxHtml(chartId)}
+      ${artBoxHtml(chartId, coverKey)}
       <div class="preview-info">
         <div class="preview-name" title="${escapeHtml(name)}">${rankPrefix}${escapeHtml(name)}</div>
         <div class="preview-meta">定数 ${constant} · Chart ID ${chartId || '—'}${stableBadge}</div>
@@ -503,8 +506,8 @@ function withCoverTimeout(promise, ms) {
 }
 
 async function loadDetailCoverProgressive(song) {
-  const thumbPromise = getIllustration(song.chartId, 'thumb').catch(() => null);
-  const fullPromise = getIllustration(song.chartId, 'full').catch(() => null);
+  const thumbPromise = getIllustration(song.chartId, 'thumb', song.coverKey).catch(() => null);
+  const fullPromise = getIllustration(song.chartId, 'full', song.coverKey).catch(() => null);
 
   const thumbUrl = await withCoverTimeout(thumbPromise, 2500);
   if (detailCurrentSong !== song) return;
@@ -548,6 +551,11 @@ function renderDetailPage(item, isSegment) {
   previewScrollBeforeDetail = window.scrollY || window.pageYOffset || 0;
 
   detailCurrentSong = song;
+
+  // 切换到新谱面时重置下载按钮（下载进行中则保持等待状态）
+  if (typeof setDetailDownloadButton === 'function' && !detailDownloadBusy) {
+    setDetailDownloadButton('idle');
+  }
 
   // 切换页面
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.dataset.page === 'detail'));
@@ -650,7 +658,7 @@ function renderDetailPage(item, isSegment) {
   detailArtImg.src = NO_COVER_URL;
   detailArtImg.style.display = 'block';
 
-  if (song.chartId) {
+  if (song.chartId || song.coverKey) {
     loadDetailCoverProgressive(song);
   }
 

@@ -1,6 +1,6 @@
 // rating-core.js
 const TOP_N = 50;
-const VERSION = '5.13.2';
+const VERSION = '5.15.1';
 const API_BASE = 'https://phira.5wyxi.com';
 const PHIRA_WEB_USER = 'https://phira.moe/user/';
 const KEY = {
@@ -22,6 +22,7 @@ const KEY = {
 };
 const NO_COVER_URL = 'no-cover.png';
 const LOADING_COVER_URL = 'loading-cover.png';
+const SITE_ICON_URL = 'site-icon.png';
 
 // ===== 曲绘配置 =====
 const IS_LOCAL = location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.protocol === 'file:';

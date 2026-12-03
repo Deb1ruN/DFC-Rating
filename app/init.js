@@ -68,6 +68,11 @@ function warmupExportFrames() {
 // 21. 初始化
 // ============================================================
 async function init() {
+  // 导航栏版本号以 VERSION 为唯一来源，避免标题与脚本版本不同步
+  const navVersionEl = document.getElementById('navVersion');
+  if (navVersionEl) navVersionEl.textContent = 'v' + VERSION;
+  document.title = 'DFC Rating计算 · v' + VERSION;
+
   // 先应用显示设置（影响页面渲染，越早越好）
   loadSettings();
   bindSettingButtons();
@@ -89,6 +94,9 @@ async function init() {
 
   loadPlayerStorage();
   updatePlayerUI();
+
+  // 预先计算无 Phira ID 谱面/段位的 downloadKey，用作本地曲绘 manifest 的键
+  await prepareCoverKeys();
 
   renderTable();
   loadFromLocalStorage();

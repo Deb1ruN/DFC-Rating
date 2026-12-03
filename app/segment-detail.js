@@ -457,9 +457,7 @@ function detailSegBuildExportHTML(d) {
   const difficultyDisplay = segDifficulty !== null ? String(segDifficulty) : '-';
   const ratingDisplay = segRating !== null ? segRating.toFixed(2) : '-';
   const meter = buildDetailSegMeterHTML({ D }, passPct, backlightPct, breakPct, playerAcc);
-  const avatarHTML = d.avatarSrc
-    ? `<img class="segx-avatar" src="${d.avatarSrc}" alt="" />`
-    : '<div class="segx-avatar-ph">头像</div>';
+  const avatarHTML = `<img class="segx-avatar" src="${d.avatarSrc || SITE_ICON_URL}" alt="" />`;
 
   return `
     <style>
@@ -720,7 +718,9 @@ async function segmentDetailExportImage() {
 
     let coverSrc = detailArtImg && detailArtImg.src ? detailArtImg.src : '';
     if (!coverSrc || coverSrc.includes('loading-cover')) {
-      const url = seg.chartId ? await getIllustration(seg.chartId, 'thumb') : null;
+      const url = (seg.chartId || seg.coverKey)
+        ? await getIllustration(seg.chartId, 'thumb', seg.coverKey)
+        : null;
       coverSrc = url || NO_COVER_URL;
     }
 

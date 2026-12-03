@@ -30,7 +30,7 @@ function renderTable() {
   SONG_DATA.forEach((song, idx) => {
     const row = tableBody.querySelector(`tr[data-index="${idx}"]`);
     const tdArt = row.querySelector('.col-art');
-    const artBox = makeArtBox(song.chartId);
+    const artBox = makeArtBox(song.chartId, song.coverKey);
     tdArt.appendChild(artBox);
     illustObserver.observe(artBox);
 

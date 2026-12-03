@@ -3,7 +3,7 @@
 // 由 app.js 按原始顺序拆分而成；依赖前序脚本暴露的全局变量，请勿单独调整加载顺序。
 
 function getAvatarForExportSync() {
-  return localAvatarDataURL || '';
+  return localAvatarDataURL || SITE_ICON_URL;
 }
 
 function segBuildExportHTML(data) {
@@ -57,7 +57,7 @@ function segBuildExportHTML(data) {
   if (avatarSrc) {
     avatarHtml = `<img src="${avatarSrc}" style="width:60px;height:60px;border-radius:8px;object-fit:cover;border:2px solid #2563eb;" />`;
   } else {
-    avatarHtml = `<div style="width:60px;height:60px;border-radius:8px;background:#d1d9e6;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:12px;border:2px dashed #b9c3d0;">头像</div>`;
+    avatarHtml = `<img src="${SITE_ICON_URL}" style="width:60px;height:60px;border-radius:8px;object-fit:cover;border:2px solid #2563eb;" />`;
   }
 
   return `

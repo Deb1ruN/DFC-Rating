@@ -406,16 +406,17 @@ async function preloadB50Covers(token) {
   }
   if (token !== b50CoverPreloadToken) return;
 
-  // 同一张曲绘可能在同一份 B50 中出现多次，只预加载一次
+  // 同一张曲绘可能在同一份 B50 中出现多次，只预加载一次。
+  // 有 Phira ID 的谱面用数字 ID 作缓存键；无 ID 的谱面用 downloadKey（coverKey）。
   const targets = [];
   const seen = new Set();
   top.forEach(r => {
     const song = SONG_DATA[r.index];
-    if (!song || !song.chartId) return;
-    const id = String(song.chartId);
-    if (seen.has(id)) return;
-    seen.add(id);
-    targets.push(id);
+    if (!song) return;
+    const cacheKey = song.chartId ? String(song.chartId) : (song.coverKey || '');
+    if (!cacheKey || seen.has(cacheKey)) return;
+    seen.add(cacheKey);
+    targets.push({ cacheKey, chartId: song.chartId, coverKey: song.coverKey || '' });
   });
   if (!targets.length) return;
 
@@ -433,14 +434,14 @@ async function preloadB50Covers(token) {
       }
       if (token !== b50CoverPreloadToken) return;
 
-      const chartId = targets[index];
+      const target = targets[index];
       try {
-        const sourceUrl = (await getIllustration(chartId, 'thumb')) || NO_COVER_URL;
+        const sourceUrl = (await getIllustration(target.chartId, 'thumb', target.coverKey)) || NO_COVER_URL;
         if (token !== b50CoverPreloadToken) return;
-        const thumb = await getB50CoverThumb(chartId, sourceUrl);
+        const thumb = await getB50CoverThumb(target.cacheKey, sourceUrl);
         if (thumb) loadedCount++;
       } catch (e) {
-        console.warn('B50 曲绘预加载失败:', chartId, e);
+        console.warn('B50 曲绘预加载失败:', target.cacheKey, e);
       }
     }
   };
@@ -450,7 +451,7 @@ async function preloadB50Covers(token) {
 
   if (token !== b50CoverPreloadToken) return;
 
-  await pruneB50CoverCache(new Set(targets), token);
+  await pruneB50CoverCache(new Set(targets.map(t => t.cacheKey)), token);
   console.log(`📷 B50 曲绘预加载完成：${loadedCount}/${targets.length}`);
 }
 
@@ -510,8 +511,8 @@ async function exportB50Image() {
   const minRating = Math.min(...ratings);
   const segmentForceRating = getMaxSegmentRating();
 
-  // 头像（仅本地 DataURL）
-  const avatarSrc = localAvatarDataURL || '';
+  // 头像：本地 DataURL，未上传时使用网站图标
+  const avatarSrc = localAvatarDataURL || SITE_ICON_URL;
 
   // 防止与自动查询冲突（两者共用同一条进度条）
   if (queryRunning) {
@@ -552,16 +553,19 @@ async function exportB50Image() {
       const r = top50[i];
       const song = SONG_DATA[r.index];
       let cover = null;
-      if (song && song.chartId) {
+      const cacheKey = song
+        ? (song.chartId ? String(song.chartId) : (song.coverKey || ''))
+        : '';
+      if (cacheKey) {
         // 已预热的曲绘直接使用，避免逐张等待 manifest/API
-        cover = getCachedB50CoverThumb(song.chartId);
+        cover = getCachedB50CoverThumb(cacheKey);
         if (!cover) {
-          const coverUrl = (await getIllustration(song.chartId, 'thumb')) || NO_COVER_URL;
-          // 没有缓存时再现场处理并写入缓存
-          cover = await getB50CoverThumb(song.chartId, coverUrl);
+          const coverUrl = await getIllustration(song.chartId, 'thumb', song.coverKey);
+          // 没有本地曲绘时交给共享占位图，不把占位图写进该谱面的缓存键
+          if (coverUrl) cover = await getB50CoverThumb(cacheKey, coverUrl);
         }
-      } else {
-        // 没有 Phira ID：直接走占位图缓存，不进入谱面查询
+      }
+      if (!cover) {
         cover = getCachedB50CoverThumb(B50_NO_COVER_KEY);
         if (!cover) cover = await getB50PlaceholderThumb();
       }
@@ -734,9 +738,7 @@ function truncateB50Name(text) {
 
 // 构建 B50 导出 HTML
 function buildB50ExportHTML(d) {
-  const avatarHTML = d.avatarSrc
-    ? `<img class="b50-avatar" src="${d.avatarSrc}" alt="" />`
-    : '';
+  const avatarHTML = `<img class="b50-avatar" src="${d.avatarSrc || SITE_ICON_URL}" alt="" />`;
 
   // 卡片渲染：整张曲绘作为背景，信息以浮层形式压在图上
   const cardsHTML = d.items.map(item => {
