@@ -690,6 +690,9 @@ function renderDetailPage(item, isSegment) {
     }
   }
 
+  // 详情页 ACC 编辑框
+  syncDetailAccEditor(song);
+
   // 渲染 ACC 进度条
   renderAccMeter(song, passAccPct, backlightAccPct, breakAccPct, playerAcc);
   if (isSeg && segNotesComplete) detailSegSyncPageMeter();
@@ -763,5 +766,126 @@ function renderAccMeter(song, passAcc, backlightAcc, breakAcc, playerAcc) {
     <div class="arrow-label">你的 ACC</div>
   `;
   accMeterTrack.appendChild(arrow);
+}
+
+// ============================================================
+// 详情页 ACC 编辑
+// ============================================================
+function getDetailItemAcc(item) {
+  if (!item) return null;
+  if (item.isSegment) return getSegmentAcc(item);
+  const idx = SONG_DATA.indexOf(item);
+  if (idx < 0 || !inputs[idx]) return null;
+  const raw = inputs[idx].value.trim();
+  if (raw === '') return null;
+  const n = parseFloat(raw);
+  return (isNaN(n) || n < 0 || n > 100) ? null : n;
+}
+
+function syncDetailAccEditor(item) {
+  detailAccEditing = false;
+  if (!detailAccInput || !detailAccEditBtn) return;
+  const acc = getDetailItemAcc(item);
+  detailAccInput.readOnly = true;
+  detailAccInput.classList.remove('is-editing');
+  detailAccInput.value = acc === null ? '' : acc.toFixed(2);
+  detailAccInput.placeholder = acc === null ? '未游玩' : '';
+  detailAccEditBtn.textContent = '修改';
+  detailAccEditBtn.classList.remove('is-confirm');
+  if (detailAccHint) detailAccHint.textContent = '';
+}
+
+function sanitizeDetailAccInput() {
+  if (!detailAccInput) return;
+  let value = detailAccInput.value.replace(/[^\d.]/g, '');
+  const firstDot = value.indexOf('.');
+  if (firstDot !== -1) {
+    value = value.slice(0, firstDot + 1) + value.slice(firstDot + 1).replace(/\./g, '');
+  }
+  if (value.startsWith('.')) value = '0' + value;
+  const n = Number(value);
+  if (value !== '' && Number.isFinite(n) && n > 100) value = '100';
+  detailAccInput.value = value;
+}
+
+function refreshDetailAccMeter(item, acc) {
+  const D = item.yellowRatio || 0;
+  const passAcc = calcACCFromSTACC(0.97, D);
+  const backlightAcc = calcACCFromSTACC(0.985, D);
+  const breakAcc = calcACCFromSTACC(0.995, D);
+  renderAccMeter(
+    item,
+    passAcc !== null ? passAcc * 100 : 0,
+    backlightAcc !== null ? backlightAcc * 100 : 0,
+    breakAcc !== null ? breakAcc * 100 : 0,
+    acc
+  );
+  if (item.isSegment && typeof detailSegSyncPageMeter === 'function') {
+    detailSegSyncPageMeter();
+  }
+}
+
+function confirmDetailAcc() {
+  const item = detailCurrentSong;
+  if (!item) return;
+  const raw = detailAccInput.value.trim();
+  let acc = null;
+  if (raw !== '') {
+    acc = Number(raw);
+    if (!Number.isFinite(acc) || acc < 0 || acc > 100) {
+      if (detailAccHint) detailAccHint.textContent = '请输入 0–100 的 ACC';
+      return;
+    }
+  }
+
+  if (item.isSegment) {
+    if (acc === null) delete segmentAccs[item.internalId];
+    else setSegmentAcc(item, acc);
+  } else {
+    const idx = SONG_DATA.indexOf(item);
+    if (idx < 0 || !inputs[idx]) return;
+    inputs[idx].value = acc === null ? '' : acc.toFixed(2);
+  }
+
+  calculate();
+  saveToLocalStorage();
+
+  // 立即用新 ACC 刷新当前详情页的进度条与锁定状态
+  syncDetailAccEditor(item);
+  refreshDetailAccMeter(item, acc);
+  if (document.querySelector('.page[data-page="preview"]').classList.contains('active')) {
+    renderPreview();
+  }
+}
+
+if (detailAccEditBtn) {
+  detailAccEditBtn.addEventListener('click', () => {
+    if (!detailCurrentSong) return;
+    if (!detailAccEditing) {
+      detailAccEditing = true;
+      detailAccInput.readOnly = false;
+      detailAccInput.classList.add('is-editing');
+      detailAccInput.focus();
+      detailAccInput.select();
+      detailAccEditBtn.textContent = '确认';
+      detailAccEditBtn.classList.add('is-confirm');
+      if (detailAccHint) detailAccHint.textContent = '';
+    } else {
+      confirmDetailAcc();
+    }
+  });
+}
+
+if (detailAccInput) {
+  detailAccInput.addEventListener('input', sanitizeDetailAccInput);
+  detailAccInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      confirmDetailAcc();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      syncDetailAccEditor(detailCurrentSong);
+    }
+  });
 }
 

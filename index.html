@@ -2,9 +2,10 @@
 <html lang="zh-CN">
 <head>
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="ocr.css">
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes" />
-<title>DFC Rating计算 · v5.15.1</title>
+<title>DFC Rating计算 · v5.17.3</title>
 <link rel="icon" type="image/png" href="site-icon.png" />
 <link rel="preload" as="image" href="site-icon.png" />
 <link rel="preconnect" href="https://cdn.jsdmirror.com" />
@@ -19,7 +20,7 @@
       <img class="nav-brand-icon" src="site-icon.png" alt="DFC Rating 图标" width="40" height="40" />
       <div class="nav-title-wrap">
         <div class="nav-title">DFC Rating计算</div>
-        <div class="nav-version" id="navVersion">v5.15.1</div>
+        <div class="nav-version" id="navVersion">v5.17.3</div>
       </div>
     </div>
     <nav class="nav-menu">
@@ -104,8 +105,8 @@
           <button class="btn btn-primary" id="queryStartBtn">▶ 开始查询</button>
           <button class="btn btn-danger" id="queryStopBtn" style="display:none;">⏹ 停止</button>
           <button class="btn btn-success" id="calcBtn">⚡ 计算</button>
-          <button class="btn btn-outline" id="exportScoresBtn">📤 导出成绩</button>
           <button class="btn btn-outline" id="exportB50Btn">🏆 导出 B50</button>
+          <button class="btn btn-outline" id="ocrRecognizeBtn">📷 识别成绩截图</button>
           <button class="btn btn-outline" id="clearBtn">✕ 清空ACC</button>
         </div>
       </div>
@@ -219,6 +220,12 @@
       <div class="detail-info-card">
         <div class="detail-name" id="detailName">—</div>
         <div class="detail-nonstable-note" id="detailNonStableNote" hidden>⚠️ 非 Stable 谱面：单曲 Rating 正常计算，但不计入玩家 Rating 均值与 B50。</div>
+        <div class="detail-acc-editor" id="detailAccEditor">
+          <span class="detail-acc-label">玩家 ACC</span>
+          <input class="detail-acc-input" id="detailAccInput" type="text" inputmode="decimal" placeholder="未游玩" readonly />
+          <button class="detail-acc-edit-btn" id="detailAccEditBtn" type="button">修改</button>
+          <span class="detail-acc-hint" id="detailAccHint"></span>
+        </div>
         <div class="detail-row">
           <span class="detail-label">难度</span>
           <span class="detail-const-badge" id="detailConstBadge">—</span>
@@ -331,7 +338,7 @@
   <section class="page" data-page="single">
     <div class="single-page-header">
       <h2>📊 单曲数据计算</h2>
-      <span class="badge">v5.14.2</span>
+      <span class="badge">v5.17.3</span>
     </div>
 
     <div class="benchmark-section">
@@ -395,6 +402,64 @@
       <div class="module-hint">Rating = 定数 × 倍率（倍率由STACC通过分段函数决定）</div>
     </div>
   </section>
+
+  <!-- 成绩截图识别 -->
+  <input type="file" id="ocrFileInput" accept="image/*" hidden />
+  <div class="ocr-modal" id="ocrModal" hidden>
+    <div class="ocr-dialog" role="dialog" aria-modal="true" aria-labelledby="ocrTitle">
+      <div class="ocr-head">
+        <div>
+          <div class="ocr-title" id="ocrTitle">识别成绩截图</div>
+          <div class="ocr-subtitle">自动读取曲名、ACC 与难度，匹配后确认填入</div>
+        </div>
+        <button class="ocr-cancel" id="ocrCloseBtn" type="button">取消</button>
+      </div>
+      <div class="ocr-fields">
+        <label class="ocr-field ocr-field-song">
+          <span>曲名</span>
+          <input id="ocrSongInput" type="text" autocomplete="off" placeholder="识别到的曲名" />
+        </label>
+        <label class="ocr-field">
+          <span>ACC</span>
+          <input id="ocrAccInput" type="text" inputmode="decimal" autocomplete="off" placeholder="例如 99.63" />
+        </label>
+        <div class="ocr-field ocr-field-diff">
+          <span>难度</span>
+          <strong id="ocrDiffValue">—</strong>
+        </div>
+      </div>
+      <div class="ocr-status" id="ocrStatus"></div>
+      <div class="ocr-divider"></div>
+      <div class="ocr-match-list" id="ocrMatchList"></div>
+    </div>
+  </div>
+
+  <!-- 数据导出与导入 -->
+  <div class="data-transfer-modal" id="dataTransferModal" hidden>
+    <div class="data-transfer-dialog" role="dialog" aria-modal="true" aria-labelledby="dataTransferTitle">
+      <div class="data-transfer-head">
+        <div>
+          <div class="data-transfer-title" id="dataTransferTitle">数据导出与导入</div>
+          <div class="data-transfer-desc">把本机的单曲与段位 ACC 带到另一台设备；不会改变 Phira ID。</div>
+        </div>
+        <button class="data-transfer-close" id="dataTransferClose" type="button" aria-label="关闭">×</button>
+      </div>
+      <div class="data-transfer-actions">
+        <button class="data-transfer-card" id="dataExportCard" type="button">
+          <span class="data-transfer-icon">📤</span>
+          <span class="data-transfer-name">导出成绩</span>
+          <span class="data-transfer-note">生成 JSON 文件，包含全部单曲与段位数据</span>
+        </button>
+        <button class="data-transfer-card" id="dataImportCard" type="button">
+          <span class="data-transfer-icon">📥</span>
+          <span class="data-transfer-name">导入成绩</span>
+          <span class="data-transfer-note">选择此前导出的 JSON 文件并恢复成绩</span>
+        </button>
+      </div>
+      <input type="file" id="dataImportFile" accept=".json,application/json" hidden />
+      <div class="data-transfer-status" id="dataTransferStatus" role="status"></div>
+    </div>
+  </div>
 
   <!-- 谱面下载提示 -->
   <div class="detail-download-modal" id="detailDownloadModal" hidden>
@@ -564,6 +629,13 @@
         </div>
 
         <div class="player-actions-card">
+          <div class="player-action-row">
+            <div class="player-action-info">
+              <div class="player-action-title">💾 数据导出与导入</div>
+              <div class="player-action-desc">导出全部单曲与段位 ACC，或从 JSON 文件恢复成绩</div>
+            </div>
+            <button class="btn btn-outline" id="playerDataTransferBtn">打开</button>
+          </div>
           <div class="player-action-row">
             <div class="player-action-info">
               <div class="player-action-title">📁 本地头像上传</div>
@@ -903,6 +975,8 @@
 <script src="app/dev-tools.js" defer></script>
 <script src="app/dev-import.js" defer></script>
 <script src="app/player-page.js" defer></script>
+<script src="app/data-transfer.js" defer></script>
+<script src="app/screenshot-ocr.js" defer></script>
 <script src="app/init.js" defer></script>
 </body>
 </html>

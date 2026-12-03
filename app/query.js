@@ -51,6 +51,12 @@ function stopTimer() {
   if (queryStartTime) queryTimer.textContent = '⏱ ' + formatTimer(Date.now() - queryStartTime);
 }
 
+// 自动查询只更新更好的成绩，防止 Phira 上被覆盖/上传失败的成绩冲掉本地最佳记录。
+function shouldKeepExistingAcc(existing, fetched) {
+  const oldAcc = Number(existing);
+  return Number.isFinite(oldAcc) && oldAcc > Number(fetched);
+}
+
 async function startQuery() {
   if (queryRunning) return;
   if (!playerId) {
@@ -109,10 +115,17 @@ async function startQuery() {
         const r = await queryPlayerScore(song.chartId, playerId, maxRank);
         if (r.found) {
           if (task.type === 'segment') {
-            setSegmentAcc(song, r.accuracy);
+            if (!shouldKeepExistingAcc(getSegmentAcc(song), r.accuracy)) {
+              setSegmentAcc(song, r.accuracy);
+            }
           } else {
             const idx = SONG_DATA.indexOf(song);
-            if (idx >= 0) inputs[idx].value = r.accuracy.toFixed(2);
+            if (idx >= 0) {
+              const existing = parseFloat(inputs[idx].value);
+              if (!shouldKeepExistingAcc(existing, r.accuracy)) {
+                inputs[idx].value = r.accuracy.toFixed(2);
+              }
+            }
           }
           foundCount++;
         }
@@ -160,52 +173,3 @@ queryStartBtn.addEventListener('click', startQuery);
 queryStopBtn.addEventListener('click', stopQuery);
 calcBtn.addEventListener('click', () => calculate(false));
 clearBtn.addEventListener('click', clearAll);
-exportScoresBtn.addEventListener('click', exportPlayerScores);
-
-// ---- 玩家成绩导出（供群聊机器人使用） ----
-function exportPlayerScores() {
-  if (!playerId) {
-    alert('请先前往「玩家」页面设置 Phira ID');
-    return;
-  }
-
-  // 只取 B50：按单曲 Rating 降序，取前 TOP_N（50）条；不足则全取
-  const validResults = results.filter(r =>
-    r.rating !== undefined && !isNaN(r.rating) &&
-    r.stacc !== undefined && !isNaN(r.stacc)
-  );
-  const sorted = [...validResults].sort((a, b) => b.rating - a.rating);
-  const b50 = sorted.slice(0, TOP_N);   // TOP_N = 50（来自 rating-core.js）
-
-  if (b50.length === 0) {
-    alert('没有可导出的游玩数据。\n请先输入 ACC 并点击「⚡ 计算」，或使用「▶ 开始查询」获取成绩。');
-    return;
-  }
-
-  const charts = b50.map(r => ({
-    name: r.name,
-    constant: r.constant,
-    stacc: Math.round(r.stacc * 100) / 100,   // 保留 2 位小数
-    chartId: (r.chartId !== undefined && r.chartId !== null) ? r.chartId : null
-  }));
-
-  const payload = {
-    playerId: playerId,
-    playerName: playerName || '',
-    exportedAt: Date.now(),
-    chartCount: charts.length,
-    charts: charts
-  };
-
-  const json = JSON.stringify(payload, null, 2);
-  const blob = new Blob([json], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-
-  const dateStr = new Date().toISOString().slice(0, 10);
-  const link = document.createElement('a');
-  link.download = `phira-scores-${playerId}-${dateStr}.json`;
-  link.href = url;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
-}
-
