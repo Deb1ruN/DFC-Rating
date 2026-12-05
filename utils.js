@@ -124,7 +124,7 @@ function downloadBlobWithExt(blob, baseName) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-// data-songs.js 中谱师/曲师的占位符；出现时视作无效，回退到 Phira ID 查询
+// data/data-songs.js 中谱师/曲师的占位符；出现时视作无效，回退到 Phira ID 查询
 const SONG_META_PLACEHOLDER = '__TBD__';
 
 function isValidSongMeta(value) {

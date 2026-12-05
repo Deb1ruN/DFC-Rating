@@ -94,6 +94,7 @@ const detailLoadingImg = $('detailLoadingImg');
 const detailArtPh = $('detailArtPh');
 const detailName = $('detailName');
 const detailConstBadge = $('detailConstBadge');
+const detailRecommendation = $('detailRecommendation');
 const detailStableRow = $('detailStableRow');
 const detailStableBadge = $('detailStableBadge');
 const detailNonStableNote = $('detailNonStableNote');

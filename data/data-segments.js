@@ -1,4 +1,4 @@
-// data-segments.js
+// data/data-segments.js
 // 段位数据（共 50 条）
 // 由 DFC Rating 开发者选项导出；可直接替换原 data-segments.js
 // 格式：{ name, charter, chartId, notes: [N1, N2, N3, N4], difficulty, yellowRatio }

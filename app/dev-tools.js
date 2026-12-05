@@ -1,5 +1,5 @@
 // app/dev-tools.js
-// 开发者选项：可视化维护 data-songs.js / data-segments.js
+// 开发者选项：可视化维护 data/data-songs.js / data/data-segments.js
 // 修改只写入浏览器本地，并通过导出按钮生成可替换的 JS 文件。
 
 const DEV_PARTIAL_HEADER = 'DFC-DEV-SONGS/1';
@@ -784,17 +784,21 @@ function devSetTab(type) {
 
 // 开发者选项内部一级菜单：功能选择 / 谱面数据管理 / 谱面文件读取
 function devShowScreen(screen) {
-  devScreen = ['manager', 'importer'].includes(screen) ? screen : 'menu';
+  devScreen = ['manager', 'importer', 'extra'].includes(screen) ? screen : 'menu';
   const screens = {
     menu: $('devMenuScreen'),
     manager: $('devManagerScreen'),
-    importer: $('devImportScreen')
+    importer: $('devImportScreen'),
+    extra: $('devExtraScreen')
   };
   Object.entries(screens).forEach(([name, el]) => {
     if (el) el.hidden = name !== devScreen;
   });
   if (devScreen === 'importer' && typeof devFileImportRender === 'function') {
     devFileImportRender();
+  }
+  if (devScreen === 'extra' && typeof extraDataInit === 'function') {
+    extraDataInit();
   }
   window.scrollTo({ top: 0, behavior: 'auto' });
 }
@@ -1209,9 +1213,9 @@ function devSongExportText() {
   // 待定条目只保留在本地，整份导出时忽略；其余按定数降序排列
   const items = devGetSongs().filter(s => !s.pending).sort((a, b) => Number(b.constant) - Number(a.constant));
   const lines = [
-    '// data-songs.js',
+    '// data/data-songs.js',
     `// 谱面数据（共 ${items.length} 条）`,
-    '// 由 DFC Rating 开发者选项导出；可直接替换原 data-songs.js',
+    '// 由 DFC Rating 开发者选项导出；可直接替换原 data/data-songs.js',
     '// 格式：[曲名, 定数, Phira编号(null 表示无 ID), drag占比, Stable, 谱师, 曲师]',
     'window.SONG_DATA = ['
   ];
@@ -1248,9 +1252,9 @@ function devSegmentExportText() {
     return bv - av;
   });
   const lines = [
-    '// data-segments.js',
+    '// data/data-segments.js',
     `// 段位数据（共 ${items.length} 条）`,
-    '// 由 DFC Rating 开发者选项导出；可直接替换原 data-segments.js',
+    '// 由 DFC Rating 开发者选项导出；可直接替换原 data/data-segments.js',
     '// 格式：{ name, charter, chartId, notes: [N1, N2, N3, N4], difficulty, yellowRatio }',
     '// - chartId：null 表示该段位暂无 Phira 编号',
     '// - notes：四首单曲的物量；允许单首为 0',
@@ -1276,13 +1280,142 @@ function devSegmentExportText() {
 function devExportSongs() {
   const pendingCount = devGetSongs().filter(s => s.pending).length;
   devDownloadText(devSongExportText(), 'data-songs.js');
-  devToast(`已导出 data-songs.js${pendingCount ? `（已忽略 ${pendingCount} 条待定）` : ''}；替换原文件后请恢复原始数据`);
+  devToast(`已导出 data-songs.js${pendingCount ? `（已忽略 ${pendingCount} 条待定）` : ''}；请放入 data/ 替换原文件，然后恢复原始数据`);
 }
 
 function devExportSegments() {
   const pendingCount = devGetSegments().filter(s => s.pending).length;
   devDownloadText(devSegmentExportText(), 'data-segments.js');
-  devToast(`已导出 data-segments.js${pendingCount ? `（已忽略 ${pendingCount} 条待定）` : ''}；替换原文件后请恢复原始数据`);
+  devToast(`已导出 data-segments.js${pendingCount ? `（已忽略 ${pendingCount} 条待定）` : ''}；请放入 data/ 替换原文件，然后恢复原始数据`);
+}
+
+// ================= 整份文件导入 =================
+function devParseSongFullText(text) {
+  const match = String(text || '').match(/window\.SONG_DATA\s*=\s*(\[[\s\S]*?\])\s*\.map\s*\(/);
+  if (!match) throw new Error('没有找到 window.SONG_DATA 数据。');
+  const rows = JSON.parse(match[1]);
+  if (!Array.isArray(rows)) throw new Error('data-songs 数据格式不正确。');
+  return rows.map((row, index) => {
+    if (!Array.isArray(row) || row.length < 7) throw new Error(`第 ${index + 1} 条谱面数据格式不正确。`);
+    return devNormalizeSong({
+      name: row[0], constant: row[1], chartId: row[2], yellowRatio: row[3],
+      stable: row[4], charter: row[5], composer: row[6], pending: false
+    });
+  });
+}
+
+function devParseSegmentFullText(text) {
+  const match = String(text || '').match(/window\.SEG_PRESETS\s*=\s*(\[[\s\S]*?\])\s*;/);
+  if (!match) throw new Error('没有找到 window.SEG_PRESETS 数据。');
+  const rows = JSON.parse(match[1]);
+  if (!Array.isArray(rows)) throw new Error('data-segments 数据格式不正确。');
+  return rows.map((row, index) => {
+    if (!row || typeof row !== 'object') throw new Error(`第 ${index + 1} 条段位数据格式不正确。`);
+    return devNormalizeSegment({ ...row, pending: false });
+  });
+}
+
+function devApplyFullSongImport(items) {
+  const used = new Set();
+  const next = { custom: [], deleted: [], edits: {} };
+  const originals = DEV_SONG_ORIGINALS;
+  items.forEach(item => {
+    let original = null;
+    if (devChartId(item.chartId) !== null) {
+      original = originals.find(song => devChartId(song.chartId) === devChartId(item.chartId) && !used.has(song.internalId));
+    }
+    if (!original) {
+      original = originals.find(song => !used.has(song.internalId) &&
+        devNormalizeName(song.name) === devNormalizeName(item.name) &&
+        devNumbersEqual(song.constant, item.constant));
+    }
+    if (!original) {
+      next.custom.push({ ...devSongFields(item), _devId: devMakeId('song') });
+      return;
+    }
+    used.add(original.internalId);
+    if (!devSongsExactlyEqual(original, item)) {
+      next.edits[original.internalId] = devSongFields(item);
+    }
+  });
+  originals.forEach(original => {
+    if (!used.has(original.internalId)) next.deleted.push(original.internalId);
+  });
+  devState.songs = next;
+  devSaveState();
+  devRender();
+  return { matched: used.size, custom: next.custom.length, deleted: next.deleted.length, edited: Object.keys(next.edits).length };
+}
+
+function devApplyFullSegmentImport(items) {
+  const used = new Set();
+  const next = { custom: [], deleted: [], edits: {} };
+  const originals = DEV_SEG_ORIGINALS;
+  items.forEach(item => {
+    let original = null;
+    if (devChartId(item.chartId) !== null) {
+      original = originals.find(seg => devChartId(seg.chartId) === devChartId(item.chartId) && !used.has(seg.internalId));
+    }
+    if (!original) {
+      original = originals.find(seg => !used.has(seg.internalId) &&
+        devNormalizeName(seg.name) === devNormalizeName(item.name) &&
+        devNormalizeName(seg.charter) === devNormalizeName(item.charter) &&
+        devNumbersEqual(seg.difficulty, item.difficulty));
+    }
+    if (!original) {
+      next.custom.push({ ...devSegmentFields(item), _devId: devMakeId('seg') });
+      return;
+    }
+    used.add(original.internalId);
+    if (!devSegmentsExactlyEqual(original, item)) {
+      next.edits[original.internalId] = devSegmentFields(item);
+    }
+  });
+  originals.forEach(original => {
+    if (!used.has(original.internalId)) next.deleted.push(original.internalId);
+  });
+  devState.segments = next;
+  devSaveState();
+  devRender();
+  return { matched: used.size, custom: next.custom.length, deleted: next.deleted.length, edited: Object.keys(next.edits).length };
+}
+
+async function devImportFullFile(kind, file) {
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const items = kind === 'segments' ? devParseSegmentFullText(text) : devParseSongFullText(text);
+    const result = kind === 'segments' ? devApplyFullSegmentImport(items) : devApplyFullSongImport(items);
+    devToast(`已导入 ${items.length} 条${kind === 'segments' ? '段位' : '谱面'}：修改 ${result.edited}，新增 ${result.custom}，删除 ${result.deleted}`);
+  } catch (err) {
+    devToast('导入失败：' + (err && err.message ? err.message : '文件无法读取'));
+  }
+}
+
+function devOpenDataIo() {
+  const modal = $('devDataIoModal');
+  if (modal) modal.hidden = false;
+}
+
+function devCloseDataIo() {
+  const modal = $('devDataIoModal');
+  if (modal) modal.hidden = true;
+}
+
+function devHandleDataIo(action) {
+  if (action === 'songs-full-export') devExportSongs();
+  else if (action === 'segments-full-export') devExportSegments();
+  else if (action === 'songs-partial-export') devPartialExport();
+  else if (action === 'segments-partial-export') devPartialExportSegments();
+  else if (action === 'songs-full-import') $('devSongFullImportInput').click();
+  else if (action === 'segments-full-import') $('devSegmentFullImportInput').click();
+  else if (action === 'songs-partial-import') {
+    devCloseDataIo();
+    devOpenImportModal('songs');
+  } else if (action === 'segments-partial-import') {
+    devCloseDataIo();
+    devOpenImportModal('segments');
+  }
 }
 
 // ================= 部分导出 / 导入修改（仅谱面数据） =================
@@ -1747,12 +1880,26 @@ function devInit() {
 
   $('devAddSongBtn').addEventListener('click', () => devOpenModal('songs'));
   $('devAddSegmentBtn').addEventListener('click', () => devOpenModal('segments'));
-  $('devExportSongBtn').addEventListener('click', devExportSongs);
-  $('devExportSegmentBtn').addEventListener('click', devExportSegments);
-  $('devPartialExportBtn').addEventListener('click', devPartialExport);
-  $('devImportBtn').addEventListener('click', () => devOpenImportModal('songs'));
-  $('devPartialExportSegmentBtn').addEventListener('click', devPartialExportSegments);
-  $('devImportSegmentBtn').addEventListener('click', () => devOpenImportModal('segments'));
+  $('devDataIoBtn').addEventListener('click', devOpenDataIo);
+  $('devDataIoClose').addEventListener('click', devCloseDataIo);
+  $('devDataIoModal').addEventListener('click', (e) => {
+    if (e.target === $('devDataIoModal')) devCloseDataIo();
+  });
+  document.querySelectorAll('[data-dev-io]').forEach(btn => {
+    btn.addEventListener('click', () => devHandleDataIo(btn.dataset.devIo));
+  });
+  $('devSongFullImportInput').addEventListener('change', () => {
+    const input = $('devSongFullImportInput');
+    const file = input.files && input.files[0];
+    input.value = '';
+    devImportFullFile('songs', file);
+  });
+  $('devSegmentFullImportInput').addEventListener('change', () => {
+    const input = $('devSegmentFullImportInput');
+    const file = input.files && input.files[0];
+    input.value = '';
+    devImportFullFile('segments', file);
+  });
   $('devImportClose').addEventListener('click', devCloseImportModal);
   $('devImportCancel').addEventListener('click', devCloseImportModal);
   $('devImportConfirm').addEventListener('click', devConfirmImport);
@@ -1822,6 +1969,7 @@ function devInit() {
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     if (!$('devImportModal').hidden) devCloseImportModal();
+    else if (!$('devDataIoModal').hidden) devCloseDataIo();
     else if (!$('devModal').hidden) devCloseModal();
   });
 

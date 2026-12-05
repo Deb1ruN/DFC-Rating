@@ -334,6 +334,7 @@ function renderSegmentPreviewItem(seg) {
       <div class="preview-info">
         <div class="preview-name" title="${escapeHtml(seg.name)}">${escapeHtml(seg.name)}</div>
         <div class="preview-meta">难度 ${difficultyDisplay} · Phira ID ${seg.chartId != null ? seg.chartId : '—'}</div>
+        <div class="preview-rec">${recommendationBadgeHtml(seg, true)}</div>
       </div>
       <div class="preview-right">
         <div class="preview-stacc" style="color:${staccColor};">${staccDisplay}</div>
@@ -364,6 +365,7 @@ function renderPreviewItem(data, rank, type) {
         <div class="preview-info">
           <div class="preview-name" title="${escapeHtml(name)}">${rankPrefix}${escapeHtml(name)}</div>
           <div class="preview-meta">定数 ${constant} · Chart ID ${chartId || '—'}${stableBadge}</div>
+          <div class="preview-rec">${recommendationBadgeHtml(data, false)}</div>
         </div>
         <div class="preview-right"><div class="preview-untouched">未游玩</div></div>
       </div>`;
@@ -381,6 +383,7 @@ function renderPreviewItem(data, rank, type) {
       <div class="preview-info">
         <div class="preview-name" title="${escapeHtml(name)}">${rankPrefix}${escapeHtml(name)}</div>
         <div class="preview-meta">定数 ${constant} · Chart ID ${chartId || '—'}${stableBadge}</div>
+        <div class="preview-rec">${recommendationBadgeHtml(data, false)}</div>
       </div>
       <div class="preview-right">
         <div class="preview-stacc" style="color:${staccColor};">${staccDisplay}</div>
@@ -583,6 +586,8 @@ function renderDetailPage(item, isSegment) {
     detailConstBadge.style.background = cStyle.bg;
     detailConstBadge.style.color = cStyle.color;
   }
+
+  if (detailRecommendation) detailRecommendation.innerHTML = recommendationBadgeHtml(song, isSeg);
 
   if (isSeg) {
     detailStableRow.style.display = 'none';

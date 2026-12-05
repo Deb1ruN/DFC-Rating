@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="ocr.css">
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes" />
-<title>DFC Rating计算 · v5.17.3</title>
+<title>DFC Rating计算 · v5.19.1</title>
 <link rel="icon" type="image/png" href="site-icon.png" />
 <link rel="preload" as="image" href="site-icon.png" />
 <link rel="preconnect" href="https://cdn.jsdmirror.com" />
@@ -20,7 +20,7 @@
       <img class="nav-brand-icon" src="site-icon.png" alt="DFC Rating 图标" width="40" height="40" />
       <div class="nav-title-wrap">
         <div class="nav-title">DFC Rating计算</div>
-        <div class="nav-version" id="navVersion">v5.17.3</div>
+        <div class="nav-version" id="navVersion">v5.19.1</div>
       </div>
     </div>
     <nav class="nav-menu">
@@ -105,9 +105,9 @@
           <button class="btn btn-primary" id="queryStartBtn">▶ 开始查询</button>
           <button class="btn btn-danger" id="queryStopBtn" style="display:none;">⏹ 停止</button>
           <button class="btn btn-success" id="calcBtn">⚡ 计算</button>
-          <button class="btn btn-outline" id="exportB50Btn">🏆 导出 B50</button>
-          <button class="btn btn-outline" id="ocrRecognizeBtn">📷 识别成绩截图</button>
-          <button class="btn btn-outline" id="clearBtn">✕ 清空ACC</button>
+          <button class="btn btn-warning" id="exportB50Btn">🏆 导出 B50</button>
+          <button class="btn btn-info" id="ocrRecognizeBtn">📷 识别成绩截图</button>
+          <button class="btn btn-danger-soft" id="clearBtn">✕ 清空ACC</button>
         </div>
       </div>
       <div class="query-progress-wrap">
@@ -230,6 +230,10 @@
           <span class="detail-label">难度</span>
           <span class="detail-const-badge" id="detailConstBadge">—</span>
         </div>
+        <div class="detail-row">
+          <span class="detail-label">推荐度</span>
+          <span class="detail-recommendation" id="detailRecommendation">—</span>
+        </div>
         <div class="detail-row" id="detailStableRow">
           <span class="detail-label">Stable</span>
           <span class="detail-stable-badge" id="detailStableBadge">—</span>
@@ -306,7 +310,7 @@
           <div class="module-actions">
             <button class="btn btn-primary" id="detailSegBtnReverse">⬅️ 逆向推导</button>
             <button class="btn btn-primary" id="detailSegBtnForward" style="display:none;">➡️ 正向合成</button>
-            <button class="btn btn-outline" id="detailSegBtnSwitchMode">🔄 切换计算方向</button>
+            <button class="btn btn-slate" id="detailSegBtnSwitchMode">🔄 切换计算方向</button>
           </div>
           <div class="seg-result-area" id="detailSegResultReverse">
             <div class="hint-default">输入分段ACC后点击推导</div>
@@ -321,7 +325,7 @@
         <div class="seg-chart-box">
           <div class="seg-chart-header">
             <h3 id="detailSegChartTitle">📈 分段ACC (折线图)</h3>
-            <button class="btn btn-outline btn-sm" id="detailSegBtnChartToggle">🔄 切换显示数据</button>
+            <button class="btn btn-info btn-sm" id="detailSegBtnChartToggle">🔄 切换显示数据</button>
           </div>
           <canvas id="detailSegChart"></canvas>
         </div>
@@ -338,7 +342,6 @@
   <section class="page" data-page="single">
     <div class="single-page-header">
       <h2>📊 单曲数据计算</h2>
-      <span class="badge">v5.17.3</span>
     </div>
 
     <div class="benchmark-section">
@@ -481,7 +484,7 @@
       <div class="seg-header-actions">
         <span class="seg-avatar-status" id="segAvatarStatus">未上传</span>
         <button class="btn btn-success" id="segExportBtn">📷 导出图片</button>
-        <button class="btn btn-outline" id="segResetBtn">↺ 重置</button>
+        <button class="btn btn-danger-soft" id="segResetBtn">↺ 重置</button>
       </div>
     </div>
     <div class="guide-hint">
@@ -551,7 +554,7 @@
         <div class="module-actions">
           <button class="btn btn-primary" id="segBtnReverse">⬅️ 逆向推导</button>
           <button class="btn btn-primary" id="segBtnForward" style="display:none;">➡️ 正向合成</button>
-          <button class="btn btn-outline" id="segBtnSwitchMode">🔄 切换计算方向</button>
+          <button class="btn btn-slate" id="segBtnSwitchMode">🔄 切换计算方向</button>
         </div>
         <div class="seg-result-area" id="segResultReverse">
           <div class="hint-default">输入分段ACC后点击推导</div>
@@ -566,7 +569,7 @@
       <div class="seg-chart-box">
         <div class="seg-chart-header">
           <h3 id="segChartTitle">📈 分段ACC (折线图)</h3>
-          <button class="btn btn-outline btn-sm" id="segBtnChartToggle">🔄 切换显示数据</button>
+          <button class="btn btn-info btn-sm" id="segBtnChartToggle">🔄 切换显示数据</button>
         </div>
         <canvas id="segChart"></canvas>
       </div>
@@ -598,7 +601,7 @@
         </div>
         <div class="form-actions">
           <button class="btn btn-primary" id="playerPageSaveBtn">确认修改</button>
-          <button class="btn btn-outline" id="playerPageJumpBtn">🔗 跳转到 Phira 玩家页面</button>
+          <button class="btn btn-info" id="playerPageJumpBtn">🔗 跳转到 Phira 玩家页面</button>
         </div>
 
         <div class="player-settings-card">
@@ -634,14 +637,14 @@
               <div class="player-action-title">💾 数据导出与导入</div>
               <div class="player-action-desc">导出全部单曲与段位 ACC，或从 JSON 文件恢复成绩</div>
             </div>
-            <button class="btn btn-outline" id="playerDataTransferBtn">打开</button>
+            <button class="btn btn-teal" id="playerDataTransferBtn">打开</button>
           </div>
           <div class="player-action-row">
             <div class="player-action-info">
               <div class="player-action-title">📁 本地头像上传</div>
               <div class="player-action-desc">上传本地图片作为头像，用于段位计算导出图片</div>
             </div>
-            <button class="btn btn-outline" id="playerUploadAvatarBtn">选择文件</button>
+            <button class="btn btn-slate" id="playerUploadAvatarBtn">选择文件</button>
             <input type="file" id="playerAvatarFileInput" accept="image/*" style="display:none;" />
           </div>
           <div class="player-action-row">
@@ -649,7 +652,7 @@
               <div class="player-action-title">🗑️ 清除本地缓存</div>
               <div class="player-action-desc">清除所有本地缓存的 ACC 数据、头像、曲绘等（保留 Phira ID）</div>
             </div>
-            <button class="btn btn-outline" id="playerPageClearBtn" style="color:#dc2626;border-color:#fca5a5;">清除</button>
+            <button class="btn btn-danger-soft" id="playerPageClearBtn">清除</button>
           </div>
         </div>
 
@@ -675,7 +678,7 @@
         <button class="dev-feature-card" type="button" data-dev-open="manager">
           <span class="dev-feature-icon">🗂️</span>
           <span class="dev-feature-title">谱面数据管理</span>
-          <span class="dev-feature-desc">新增、修改、删除和导出 data-songs.js / data-segments.js，或通过剪贴板同步部分修改。</span>
+          <span class="dev-feature-desc">新增、修改、删除和导出 data/data-songs.js / data/data-segments.js，或通过剪贴板同步部分修改。</span>
           <span class="dev-feature-go">进入管理 →</span>
         </button>
         <button class="dev-feature-card" type="button" data-dev-open="importer">
@@ -683,6 +686,12 @@
           <span class="dev-feature-title">从谱面文件读取</span>
           <span class="dev-feature-desc">拖入 .pez 或 .zip 谱面文件，自动读取谱师、曲师、难度、物量和黄键数量。</span>
           <span class="dev-feature-go">开始读取 →</span>
+        </button>
+        <button class="dev-feature-card" type="button" data-dev-open="extra">
+          <span class="dev-feature-icon">⭐</span>
+          <span class="dev-feature-title">附加数据管理</span>
+          <span class="dev-feature-desc">编辑推荐度等附加数据，只作用于 data/data-songs.js 与 data/data-segments.js 中原有的谱面和段位。</span>
+          <span class="dev-feature-go">进入编辑 →</span>
         </button>
       </div>
     </div>
@@ -695,14 +704,14 @@
     <div class="dev-header">
       <div>
         <h2>🗂️ 谱面数据管理</h2>
-        <p class="dev-subtitle">可视化维护 data-songs.js / data-segments.js。修改只保存在当前浏览器，原始数据文件不会被直接覆盖。</p>
+        <p class="dev-subtitle">可视化维护 data/data-songs.js / data/data-segments.js。修改只保存在当前浏览器，原始数据文件不会被直接覆盖。</p>
       </div>
       <span class="dev-local-badge">LOCAL ONLY</span>
     </div>
 
     <div class="dev-notice">
       <span>💡</span>
-      <span>新增数据会置顶显示。完成编辑后，点击对应的「导出」按钮下载新的 JS 文件，用它替换网站原文件即可生效。替换后请点击「恢复原始数据」清空本地开发者记录，避免下次重复叠加。部分导出 / 导入修改仅针对谱面数据，可通过剪贴板在设备间传递；导入后会自动检查 Phira ID 重复，并将重复项置顶标记。标记为「待定」的条目只保存在本地，整份导出时会被忽略，部分导出时会一并带上。</span>
+      <span>新增数据会置顶显示。完成编辑后，点击「⇄ 导出与导入」，在同一个页面里选择整份文件的导出/导入，或通过剪贴板同步部分修改。整份文件下载后替换网站原文件即可生效；替换后请点击「恢复原始数据」清空本地开发者记录，避免下次重复叠加。导入后会自动检查 Phira ID 重复，并将重复项置顶标记。标记为「待定」的条目只保存在本地，整份导出时会被忽略，部分导出时会一并带上。</span>
     </div>
 
     <div class="dev-tabs">
@@ -710,14 +719,16 @@
       <button class="dev-tab" data-dev-tab="segments">🎯 段位数据</button>
     </div>
 
+    <div class="dev-data-io-bar">
+      <button class="btn btn-success" id="devDataIoBtn" type="button">⇄ 导出与导入</button>
+      <span class="dev-data-io-hint">整份文件与部分修改的导出、导入统一在这里操作</span>
+    </div>
+
     <div class="dev-panel" data-dev-panel="songs">
       <div class="dev-toolbar">
         <div class="dev-toolbar-actions">
           <button class="btn btn-primary" id="devAddSongBtn">＋ 新增谱面</button>
-          <button class="btn btn-success" id="devExportSongBtn">⬇ 导出 data-songs.js</button>
-          <button class="btn btn-outline" id="devPartialExportBtn">📤 部分导出</button>
-          <button class="btn btn-outline" id="devImportBtn">📥 导入修改</button>
-          <button class="btn btn-outline" id="devResetSongBtn">↺ 恢复原始数据</button>
+          <button class="btn btn-danger-soft" id="devResetSongBtn">↺ 恢复原始数据</button>
         </div>
         <span class="dev-count" id="devSongCount">—</span>
       </div>
@@ -736,10 +747,7 @@
       <div class="dev-toolbar">
         <div class="dev-toolbar-actions">
           <button class="btn btn-primary" id="devAddSegmentBtn">＋ 新增段位</button>
-          <button class="btn btn-success" id="devExportSegmentBtn">⬇ 导出 data-segments.js</button>
-          <button class="btn btn-outline" id="devPartialExportSegmentBtn">📤 部分导出</button>
-          <button class="btn btn-outline" id="devImportSegmentBtn">📥 导入修改</button>
-          <button class="btn btn-outline" id="devResetSegmentBtn">↺ 恢复原始数据</button>
+          <button class="btn btn-danger-soft" id="devResetSegmentBtn">↺ 恢复原始数据</button>
         </div>
         <span class="dev-count" id="devSegmentCount">—</span>
       </div>
@@ -780,9 +788,54 @@
 
       <div class="dev-import-toolbar">
         <h3>已读取谱面 <span class="dev-import-count" id="devImportedCount">0</span></h3>
-        <button class="btn btn-outline btn-sm" type="button" id="devImportedClear">清空列表</button>
+        <button class="btn btn-danger-soft btn-sm" type="button" id="devImportedClear">清空列表</button>
       </div>
       <div class="dev-list" id="devImportedList"></div>
+    </div>
+
+    <div class="dev-screen" id="devExtraScreen" hidden>
+      <div class="dev-screen-bar">
+        <button class="dev-back-btn" type="button" id="devExtraBack">← 返回功能选择</button>
+      </div>
+
+      <div class="dev-header">
+        <div>
+          <h2>⭐ 附加数据管理</h2>
+          <p class="dev-subtitle">编辑推荐度等附加数据。这里只列出 data/data-songs.js 与 data/data-segments.js 中已有的谱面和段位，不包含在谱面数据管理里新增的本地数据。</p>
+        </div>
+        <span class="dev-local-badge">LOCAL ONLY</span>
+      </div>
+
+      <div class="dev-notice">
+        <span>💡</span>
+        <span>推荐度用于表示谱面对应实力新手的适合程度，1~5 分别为很低、低、合适、高、很高。这里的修改只影响当前编辑页的草稿，不会立即改变谱面预览或详情页；点击「⇄ 导出与导入」导出 data-extra.js 并替换网站文件后才会正式生效。</span>
+      </div>
+
+      <div class="dev-tabs">
+        <button class="dev-tab active" data-extra-tab="songs">🎵 单曲附加数据</button>
+        <button class="dev-tab" data-extra-tab="segments">🎯 段位附加数据</button>
+      </div>
+
+      <div class="dev-toolbar">
+        <div class="dev-toolbar-actions">
+          <button class="btn btn-success" id="devExtraDataIoBtn" type="button">⇄ 导出与导入</button>
+        </div>
+        <span class="dev-count" id="devExtraCount">—</span>
+      </div>
+
+      <div class="dev-search-bar">
+        <span class="search-icon">🔍</span>
+        <input type="search" id="devExtraSearch" placeholder="搜索曲名、段位名、谱师或 Phira ID..." autocomplete="off" />
+      </div>
+
+      <div id="devExtraListRoot">
+        <div class="dev-panel" id="devExtraSongPanel" data-extra-panel="songs">
+          <div class="dev-list" id="devExtraSongList"></div>
+        </div>
+        <div class="dev-panel" id="devExtraSegmentPanel" data-extra-panel="segments" hidden>
+          <div class="dev-list" id="devExtraSegmentList"></div>
+        </div>
+      </div>
     </div>
   </section>
 </main>
@@ -856,7 +909,7 @@
           </label>
         </div>
         <div class="dev-calc-row">
-          <button type="button" class="btn btn-outline btn-sm" id="devSongCalcRatio">🧮 用总物量/黄键数计算占比</button>
+          <button type="button" class="btn btn-info btn-sm" id="devSongCalcRatio">🧮 用总物量/黄键数计算占比</button>
           <span class="dev-field-hint">总物量与黄键数只用于计算，不写入谱面数据。</span>
         </div>
       </div>
@@ -904,7 +957,7 @@
           </label>
         </div>
         <div class="dev-calc-row">
-          <button type="button" class="btn btn-outline btn-sm" id="devSegCalcRatio">🧮 用总物量/黄键数计算占比</button>
+          <button type="button" class="btn btn-info btn-sm" id="devSegCalcRatio">🧮 用总物量/黄键数计算占比</button>
           <span class="dev-field-hint">总物量由四首单曲物量自动求和。</span>
         </div>
       </div>
@@ -918,6 +971,80 @@
         </div>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- 开发者选项：谱面 / 段位数据导出与导入 -->
+<div class="dev-modal-overlay" id="devDataIoModal" hidden>
+  <div class="dev-modal dev-io-modal" role="dialog" aria-modal="true" aria-labelledby="devDataIoTitle">
+    <div class="dev-modal-header">
+      <h3 id="devDataIoTitle">⇄ 导出与导入</h3>
+      <button class="dev-modal-close" id="devDataIoClose" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="dev-io-body">
+      <p class="dev-io-desc">整份文件用于替换网站数据文件；部分修改用于在设备之间通过剪贴板同步本地改动。</p>
+      <section class="dev-io-section">
+        <h4>🎵 谱面数据</h4>
+        <div class="dev-io-grid">
+          <button class="btn btn-success" type="button" data-dev-io="songs-full-export">⬇ 完整导出 data-songs</button>
+          <button class="btn btn-info" type="button" data-dev-io="songs-full-import">📥 完整导入 data-songs</button>
+          <button class="btn btn-warning" type="button" data-dev-io="songs-partial-export">📤 部分导出修改</button>
+          <button class="btn btn-violet" type="button" data-dev-io="songs-partial-import">📥 部分导入修改</button>
+        </div>
+      </section>
+      <section class="dev-io-section">
+        <h4>🎯 段位数据</h4>
+        <div class="dev-io-grid">
+          <button class="btn btn-success" type="button" data-dev-io="segments-full-export">⬇ 完整导出 data-segments</button>
+          <button class="btn btn-info" type="button" data-dev-io="segments-full-import">📥 完整导入 data-segments</button>
+          <button class="btn btn-warning" type="button" data-dev-io="segments-partial-export">📤 部分导出修改</button>
+          <button class="btn btn-violet" type="button" data-dev-io="segments-partial-import">📥 部分导入修改</button>
+        </div>
+      </section>
+      <p class="dev-io-note">完整导入会以文件内容重算本地新增/删除/修改，不会直接覆盖服务器文件。</p>
+    </div>
+    <input type="file" id="devSongFullImportInput" accept=".js,text/javascript" hidden />
+    <input type="file" id="devSegmentFullImportInput" accept=".js,text/javascript" hidden />
+  </div>
+</div>
+
+<!-- 开发者选项：附加数据导出与导入 -->
+<div class="dev-modal-overlay" id="devExtraIoModal" hidden>
+  <div class="dev-modal dev-io-modal" role="dialog" aria-modal="true" aria-labelledby="devExtraIoTitle">
+    <div class="dev-modal-header">
+      <h3 id="devExtraIoTitle">⇄ 附加数据导出与导入</h3>
+      <button class="dev-modal-close" id="devExtraIoClose" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="dev-io-body">
+      <p class="dev-io-desc">整份文件用于替换 data/data-extra.js；部分修改只同步推荐度的本地改动。</p>
+      <div class="dev-io-grid">
+        <button class="btn btn-success" type="button" data-extra-io="full-export">⬇ 完整导出 data-extra</button>
+        <button class="btn btn-info" type="button" data-extra-io="full-import">📥 完整导入 data-extra</button>
+        <button class="btn btn-warning" type="button" data-extra-io="partial-export">📤 部分导出推荐度</button>
+        <button class="btn btn-violet" type="button" data-extra-io="partial-import">📥 部分导入推荐度</button>
+      </div>
+      <div class="dev-io-footer">
+        <button class="btn btn-danger-soft btn-sm" type="button" id="devExtraResetBtn">↺ 恢复默认值</button>
+      </div>
+    </div>
+    <input type="file" id="devExtraFullImportInput" accept=".js,text/javascript" hidden />
+  </div>
+</div>
+
+<!-- 开发者选项：附加数据部分导入 -->
+<div class="dev-modal-overlay" id="devExtraPartialModal" hidden>
+  <div class="dev-modal dev-import-modal" role="dialog" aria-modal="true" aria-labelledby="devExtraPartialTitle">
+    <div class="dev-modal-header">
+      <h3 id="devExtraPartialTitle">导入推荐度修改</h3>
+      <button class="dev-modal-close" id="devExtraPartialClose" type="button" aria-label="关闭">×</button>
+    </div>
+    <p class="dev-import-desc">粘贴其他设备「部分导出推荐度」复制的内容，只更新当前浏览器中的附加数据草稿。</p>
+    <textarea id="devExtraPartialTextarea" class="dev-import-textarea" placeholder="在此粘贴 DFC-DEV-EXTRA/1 ... 文本" spellcheck="false"></textarea>
+    <div class="dev-form-error" id="devExtraPartialError" role="alert"></div>
+    <div class="dev-modal-actions">
+      <button type="button" class="btn btn-outline" id="devExtraPartialCancel">取消</button>
+      <button type="button" class="btn btn-primary" id="devExtraPartialConfirm">导入到草稿</button>
+    </div>
   </div>
 </div>
 
@@ -953,10 +1080,11 @@
   </div>
 </div>
 
-<script src="data-songs.js" defer></script>
-<script src="data-segments.js" defer></script>
+<script src="data/data-songs.js" defer></script>
+<script src="data/data-segments.js" defer></script>
 <!-- 谱面下载映射：试点阶段只启用 dfc-rating-charts-01 -->
-<script src="data-chart-downloads.js" defer></script>
+<script src="data/data-chart-downloads.js" defer></script>
+<script src="data/data-extra.js" defer></script>
 <script src="rating-core.js" defer></script>
 <script src="utils.js" defer></script>
 <!-- app.js 已按功能拆分至 app/ 目录，defer 会按文档顺序执行，加载顺序不可随意调整 -->
@@ -973,6 +1101,7 @@
 <script src="app/segment-export.js" defer></script>
 <script src="app/segment-detail.js" defer></script>
 <script src="app/dev-tools.js" defer></script>
+<script src="app/extra-data.js" defer></script>
 <script src="app/dev-import.js" defer></script>
 <script src="app/player-page.js" defer></script>
 <script src="app/data-transfer.js" defer></script>

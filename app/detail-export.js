@@ -583,7 +583,7 @@ function buildSoloExportHTML(d) {
   `;
 }
 
-// 谱面下载：试点阶段只启用 data-chart-downloads.js 中的地址
+// 谱面下载：只启用 data/data-chart-downloads.js 中的地址
 let detailDownloadBusy = false;
 let detailDownloadResetTimer = null;
 let detailCopyLinkBusy = false;

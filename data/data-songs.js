@@ -1,4 +1,4 @@
-// data-songs.js
+// data/data-songs.js
 // 谱面数据（共 427 条）
 // 格式：[曲名, 定数, Phira编号(null 表示无 ID), drag占比, Stable, 谱师, 曲师]
 // Stable=false 的谱面仍可计算单曲 Rating，但不参与 Rating 均值与 B50。
