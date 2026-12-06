@@ -28,8 +28,8 @@ let devState = {
   segments: { custom: [], deleted: [], edits: {} }
 };
 let devSortState = {
-  songs: { mode: 'default', dir: 'desc', status: 'all', hideNoChart: false },
-  segments: { mode: 'default', dir: 'desc', status: 'all', hideNoChart: false }
+  songs: { mode: 'default', dir: 'desc', status: 'all', hideNoChart: false, tags: [] },
+  segments: { mode: 'default', dir: 'desc', status: 'all', hideNoChart: false, tags: [] }
 };
 
 function devMakeId(prefix) {
@@ -513,6 +513,7 @@ function devSongCard(song) {
           <span class="dev-badge ${isStable ? 'stable' : 'unstable'}">${isStable ? 'Stable' : '非 Stable'}</span>
           ${isPending ? '<span class="dev-badge pending">待定</span>' : ''}
           ${isDuplicate ? '<span class="dev-badge duplicate">重复</span>' : ''}
+          <span class="dev-item-tags">${extraTagsBadgeHtml(getExtraTags(song, false), false)}</span>
         </div>
         <div class="dev-item-meta">
           定数 <b>${devNumber(song.constant, 2)}</b>
@@ -549,6 +550,7 @@ function devSegmentCard(seg) {
           <span class="dev-badge ${badgeClass}">${badgeText}</span>
           ${isPending ? '<span class="dev-badge pending">待定</span>' : ''}
           ${isDuplicate ? '<span class="dev-badge duplicate">重复</span>' : ''}
+          <span class="dev-item-tags">${extraTagsBadgeHtml(getExtraTags(seg, true), true)}</span>
         </div>
         <div class="dev-item-meta">
           难度 <b>${devNumber(seg.difficulty, 2)}</b>
@@ -591,6 +593,11 @@ function devSortItems(items, kind, state) {
       const cmp = String(a.name || '').localeCompare(String(b.name || ''), 'zh-CN');
       return dir === 'asc' ? cmp : -cmp;
     }
+    if (mode === 'recommendation') {
+      const ar = typeof getExtraEditorRecommendation === 'function' ? getExtraEditorRecommendation(a, kind === 'segments') : 0;
+      const br = typeof getExtraEditorRecommendation === 'function' ? getExtraEditorRecommendation(b, kind === 'segments') : 0;
+      return devCompareNullableNumbers(ar, br, dir);
+    }
     if (kind === 'songs') {
       if (mode === 'constant') return devCompareNullableNumbers(a.constant, b.constant, dir);
       if (mode === 'ratio') return devCompareNullableNumbers(a.yellowRatio, b.yellowRatio, dir);
@@ -619,9 +626,15 @@ function devFilterAndSortView(view, kind, state, query) {
     const hay = [item.name, item.chartId, item.charter, item.composer].map(v => String(v ?? '').toLowerCase());
     return hay.some(v => v.includes(q));
   };
+  const matchesTags = item => {
+    if (!Array.isArray(state.tags) || state.tags.length === 0) return true;
+    if (typeof getExtraTags !== 'function' || typeof extraTagsMatch !== 'function') return true;
+    return extraTagsMatch(getExtraTags(item, kind === 'segments'), state.tags);
+  };
   const filtered = view.all.filter(item =>
     devMatchesStatus(item, state) &&
     (!state.hideNoChart || devChartId(item.chartId) !== null) &&
+    matchesTags(item) &&
     matchesQuery(item)
   );
   const duplicate = filtered.filter(item => item._devDuplicate);
@@ -636,14 +649,15 @@ function devFilterAndSortView(view, kind, state, query) {
 
 function devSortSummary(kind, state) {
   const labels = kind === 'songs'
-    ? { default: '默认', constant: '定数', ratio: '黄键占比', name: '曲名' }
-    : { default: '默认', difficulty: '难度', ratio: '黄键占比', name: '段位名' };
+    ? { default: '默认', constant: '定数', ratio: '黄键占比', name: '曲名', recommendation: '推荐度' }
+    : { default: '默认', difficulty: '难度', ratio: '黄键占比', name: '段位名', recommendation: '推荐度' };
   const parts = [`${labels[state.mode] || '默认'}${state.mode === 'default' ? '' : (state.dir === 'asc' ? ' ↑' : ' ↓')}`];
   if (state.status && state.status !== 'all') {
     const statusLabels = { pending: '仅待定', custom: '仅新增', edited: '仅修改', duplicate: '仅重复' };
     parts.push(statusLabels[state.status] || '');
   }
   if (state.hideNoChart) parts.push('隐藏未上架');
+  if (Array.isArray(state.tags) && state.tags.length > 0) parts.push(`标签 ${state.tags.length}`);
   return parts.filter(Boolean).join(' · ');
 }
 
@@ -666,8 +680,8 @@ function devOpenDevSort(kind) {
       label: '排序方式',
       value: state.mode,
       options: isSegments
-        ? [{ value: 'default', label: '默认顺序' }, { value: 'difficulty', label: '难度' }, { value: 'ratio', label: '黄键占比' }, { value: 'name', label: '段位名' }]
-        : [{ value: 'default', label: '默认顺序' }, { value: 'constant', label: '定数' }, { value: 'ratio', label: '黄键占比' }, { value: 'name', label: '曲名' }]
+        ? [{ value: 'default', label: '默认顺序' }, { value: 'difficulty', label: '难度' }, { value: 'ratio', label: '黄键占比' }, { value: 'name', label: '段位名' }, { value: 'recommendation', label: '推荐度' }]
+        : [{ value: 'default', label: '默认顺序' }, { value: 'constant', label: '定数' }, { value: 'ratio', label: '黄键占比' }, { value: 'name', label: '曲名' }, { value: 'recommendation', label: '推荐度' }]
     },
     { type: 'direction', key: 'dir', value: state.dir },
     {
@@ -683,7 +697,15 @@ function devOpenDevSort(kind) {
         { value: 'duplicate', label: '重复' }
       ]
     },
-    { type: 'checkbox', key: 'hideNoChart', label: '隐藏未上架', value: state.hideNoChart, note: '隐藏没有 Phira ID 的条目' }
+    { type: 'checkbox', key: 'hideNoChart', label: '隐藏未上架', value: state.hideNoChart, note: '隐藏没有 Phira ID 的条目' },
+    {
+      type: 'multi',
+      key: 'tags',
+      label: '标签筛选',
+      value: state.tags || [],
+      options: typeof extraTagFilterOptions === 'function' ? extraTagFilterOptions() : [],
+      note: '需同时包含所选标签；不选则不过滤。'
+    }
   ];
   openSortPopover({
     title: `${isSegments ? '段位' : '谱面'}排序 / 筛选`,
@@ -694,6 +716,7 @@ function devOpenDevSort(kind) {
       state.dir = values.dir;
       state.status = values.status;
       state.hideNoChart = !!values.hideNoChart;
+      state.tags = Array.isArray(values.tags) ? values.tags : [];
       devUpdateSortButton(kind);
       devRender();
     }

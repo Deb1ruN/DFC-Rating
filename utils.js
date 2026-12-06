@@ -231,6 +231,40 @@ function renderSortPopover() {
         note.textContent = field.note;
         wrap.appendChild(note);
       }
+    } else if (field.type === 'multi') {
+      const group = document.createElement('div');
+      group.className = 'sort-multi-group';
+      const selected = Array.isArray(sortPopoverValues[field.key]) ? sortPopoverValues[field.key] : [];
+      (field.options || []).forEach(opt => {
+        const check = document.createElement('label');
+        check.className = 'sort-multi-check';
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.value = opt.value;
+        input.checked = selected.includes(opt.value);
+        input.addEventListener('change', () => {
+          const values = Array.isArray(sortPopoverValues[field.key])
+            ? [...sortPopoverValues[field.key]]
+            : [];
+          const at = values.indexOf(opt.value);
+          if (input.checked && at === -1) values.push(opt.value);
+          else if (!input.checked && at !== -1) values.splice(at, 1);
+          sortPopoverValues[field.key] = values;
+          sortPopoverEmit();
+        });
+        const text = document.createElement('span');
+        text.textContent = opt.label;
+        check.appendChild(input);
+        check.appendChild(text);
+        group.appendChild(check);
+      });
+      wrap.appendChild(group);
+      if (field.note) {
+        const note = document.createElement('div');
+        note.className = 'sort-note';
+        note.textContent = field.note;
+        wrap.appendChild(note);
+      }
     }
 
     body.appendChild(wrap);
@@ -244,15 +278,16 @@ function openSortPopover(config) {
   sortPopoverDefaults = {};
   sortPopoverValues = {};
   sortPopoverFields.forEach(field => {
-    sortPopoverDefaults[field.key] = field.value;
-    sortPopoverValues[field.key] = field.value;
+    const value = Array.isArray(field.value) ? [...field.value] : field.value;
+    sortPopoverDefaults[field.key] = value;
+    sortPopoverValues[field.key] = Array.isArray(value) ? [...value] : value;
   });
   sortPopoverOnChange = config.onChange || null;
   sortPopoverTitleText = config.title || '排序 / 筛选';
   document.getElementById('sortPopoverBody').replaceChildren();
   renderSortPopover();
   overlay.hidden = false;
-  document.querySelectorAll('#previewSortBtn, #devSongSortBtn, #devSegmentSortBtn').forEach(btn => {
+  document.querySelectorAll('#previewSortBtn, #devSongSortBtn, #devSegmentSortBtn, #devExtraSortBtn').forEach(btn => {
     btn.setAttribute('aria-expanded', 'false');
   });
   const trigger = config.trigger;
@@ -267,7 +302,11 @@ function initSortPopover() {
   document.getElementById('sortPopoverClose').addEventListener('click', closeSortPopover);
   document.getElementById('sortPopoverDone').addEventListener('click', closeSortPopover);
   document.getElementById('sortPopoverReset').addEventListener('click', () => {
-    sortPopoverValues = { ...sortPopoverDefaults };
+    sortPopoverValues = {};
+    Object.keys(sortPopoverDefaults).forEach(key => {
+      const value = sortPopoverDefaults[key];
+      sortPopoverValues[key] = Array.isArray(value) ? [...value] : value;
+    });
     renderSortPopover();
     sortPopoverEmit();
   });

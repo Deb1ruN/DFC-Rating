@@ -39,14 +39,89 @@ function previewCompareNullable(a, b, factor) {
   return (av - bv) * factor;
 }
 
+function previewSortPrimaryLabel() {
+  if (previewSortMode === 'constant') return '难度';
+  if (previewSortMode === 'name') return previewMode === 'segment' ? '段位名' : '曲名';
+  if (previewSortMode === 'recommendation') return '推荐度';
+  return previewMode === 'segment' ? '段位 Rating' : 'Rating';
+}
+
 function previewUpdateSortLabel() {
   if (!previewSortLabel) return;
-  const primary = previewMode === 'segment'
-    ? (previewSortMode === 'constant' ? '难度' : '段位 Rating')
-    : (previewSortMode === 'constant' ? '难度' : 'Rating');
+  const primary = previewSortPrimaryLabel();
   const arrow = previewSortDir === 'asc' ? '↑' : '↓';
-  const filtered = previewHideNoChart || (previewMode !== 'segment' && previewStableMode !== 'mix');
+  const filtered = previewHideNoChart || previewTagFilter.length > 0 ||
+    (previewMode !== 'segment' && previewStableMode !== 'mix');
   previewSortLabel.textContent = `${primary} ${arrow}${filtered ? ' · 已筛选' : ''}`;
+}
+
+function previewTagsHtml(tags, isSegment) {
+  const html = extraTagsBadgeHtml(tags, isSegment, 0);
+  return html ? `${html}<span class="extra-tag extra-tag-more" style="display:none;"></span>` : '';
+}
+
+let previewTagFitFrame = 0;
+
+function schedulePreviewTagFit() {
+  if (previewTagFitFrame) cancelAnimationFrame(previewTagFitFrame);
+  previewTagFitFrame = requestAnimationFrame(() => {
+    previewTagFitFrame = 0;
+    fitPreviewTags();
+  });
+}
+
+function fitPreviewTags() {
+  if (!previewList) return;
+  previewList.querySelectorAll('.preview-tags').forEach(container => {
+    const more = container.querySelector('.extra-tag-more');
+    if (!more) return;
+    const tags = Array.from(container.querySelectorAll('.extra-tag:not(.extra-tag-more)'));
+    if (!tags.length) return;
+
+    tags.forEach(tag => { tag.style.display = ''; });
+    more.style.display = 'none';
+    more.textContent = '';
+
+    const available = container.parentElement
+      ? container.parentElement.clientWidth
+      : container.clientWidth;
+    if (available < 24) return;
+
+    const computedStyle = getComputedStyle(container);
+    const gap = parseFloat(computedStyle.columnGap) || parseFloat(computedStyle.gap) || 0;
+    const widths = tags.map(tag => tag.getBoundingClientRect().width);
+    const totalWidth = widths.reduce((sum, width) => sum + width, 0) + gap * Math.max(0, tags.length - 1);
+    if (totalWidth <= available + 0.5) return;
+
+    let visibleCount = 0;
+    for (let count = tags.length - 1; count >= 0; count--) {
+      tags.forEach((tag, index) => {
+        tag.style.display = index < count ? '' : 'none';
+      });
+      more.style.display = '';
+      more.textContent = `+${tags.length - count}`;
+      const visibleWidth = widths.slice(0, count).reduce((sum, width) => sum + width, 0) +
+        gap * Math.max(0, count);
+      if (visibleWidth + more.getBoundingClientRect().width <= available + 0.5) {
+        visibleCount = count;
+        break;
+      }
+    }
+
+    tags.forEach((tag, index) => {
+      tag.style.display = index < visibleCount ? '' : 'none';
+    });
+    more.textContent = `+${tags.length - visibleCount}`;
+    more.style.display = visibleCount < tags.length ? '' : 'none';
+  });
+}
+
+function previewTagsFilter(items, isSegment) {
+  if (!previewTagFilter.length) return items;
+  return items.filter(item => {
+    const song = item && item.data ? item.data : item;
+    return extraTagsMatch(getExtraTags(song, isSegment), previewTagFilter);
+  });
 }
 
 function previewOpenSortPopover() {
@@ -59,7 +134,9 @@ function previewOpenSortPopover() {
       value: previewSortMode,
       options: [
         { value: 'rating', label: isSegment ? '段位 Rating' : '单曲 Rating' },
-        { value: 'constant', label: isSegment ? '段位难度' : '谱面难度' }
+        { value: 'constant', label: isSegment ? '段位难度' : '谱面难度' },
+        { value: 'name', label: isSegment ? '段位名' : '曲名' },
+        { value: 'recommendation', label: '推荐度' }
       ]
     },
     { type: 'direction', key: 'dir', label: '排列顺序', value: previewSortDir }
@@ -84,16 +161,25 @@ function previewOpenSortPopover() {
     value: previewHideNoChart,
     note: '默认关闭；开启后不显示没有填写 Phira ID 的谱面或段位。'
   });
+  fields.push({
+    type: 'multi',
+    key: 'tags',
+    label: '标签筛选',
+    value: previewTagFilter,
+    options: typeof extraTagFilterOptions === 'function' ? extraTagFilterOptions() : [],
+    note: '需同时包含所选标签；不选则不过滤。'
+  });
 
   openSortPopover({
     title: isSegment ? '段位排序 / 筛选' : '谱面排序 / 筛选',
     trigger: previewSortBtn,
     fields,
     onChange(values) {
-      previewSortMode = values.mode === 'constant' ? 'constant' : 'rating';
+      previewSortMode = ['constant', 'name', 'recommendation'].includes(values.mode) ? values.mode : 'rating';
       previewSortDir = values.dir === 'asc' ? 'asc' : 'desc';
       if (!isSegment) previewStableMode = ['top', 'hide'].includes(values.stable) ? values.stable : 'mix';
       previewHideNoChart = !!values.hideNoChart;
+      previewTagFilter = Array.isArray(values.tags) ? values.tags : [];
       previewUpdateSortLabel();
       renderPreview();
     }
@@ -116,6 +202,7 @@ function previewStableSuffix() {
   if (previewStableMode === 'top') suffix = '，非Stable置顶';
   else if (previewStableMode === 'hide') suffix = '，已隐藏非Stable';
   if (previewHideNoChart) suffix += '，已隐藏未上架';
+  if (previewTagFilter.length > 0) suffix += `，标签筛选 ${previewTagFilter.length} 项`;
   return suffix;
 }
 
@@ -131,8 +218,8 @@ function renderPreview() {
   let html = '';
   let totalShown = 0;
 
-  if (previewSortMode === 'constant') {
-    // ===== 按难度排序：全部谱面，不分割 =====
+  if (previewSortMode !== 'rating') {
+    // ===== 难度 / 曲名 / 推荐度：全部谱面，不分割 B50 =====
     const playedMap = new Map(results.map(r => [r.id, r]));
     let allItems = SONG_DATA.map(song => {
       const r = playedMap.get(song.internalId);
@@ -141,13 +228,27 @@ function renderPreview() {
 
     if (q) allItems = allItems.filter(item => previewMatches(item.data, q));
     if (previewHideNoChart) allItems = allItems.filter(previewHasChart);
+    allItems = previewTagsFilter(allItems, false);
 
+    const factor = previewDirFactor();
     allItems.sort((a, b) => {
-      const diff = (Number(b.data.constant) - Number(a.data.constant)) * previewDirFactor();
-      if (Math.abs(diff) > 0.001) return diff;
-      // 定数相同：已游玩的优先
+      let diff = 0;
+      if (previewSortMode === 'constant') {
+        diff = previewCompareNullable(a.data.constant, b.data.constant, factor);
+      } else if (previewSortMode === 'name') {
+        const cmp = String(a.data.name || '').localeCompare(String(b.data.name || ''), 'zh-CN');
+        diff = previewSortDir === 'asc' ? cmp : -cmp;
+      } else {
+        const ar = typeof getExtraRecommendation === 'function' ? getExtraRecommendation(a.data, false) : 0;
+        const br = typeof getExtraRecommendation === 'function' ? getExtraRecommendation(b.data, false) : 0;
+        diff = previewCompareNullable(ar, br, factor);
+      }
+      if (diff !== 0) return diff;
+      // 定数相同：已游玩的优先；再按曲名稳定排序
       if (a.type !== b.type) return a.type === 'result' ? -1 : 1;
-      return String(a.data.name).localeCompare(String(b.data.name));
+      const constantTie = previewCompareNullable(a.data.constant, b.data.constant, -1);
+      if (constantTie !== 0) return constantTie;
+      return String(a.data.name || '').localeCompare(String(b.data.name || ''), 'zh-CN');
     });
 
     allItems = applyStableFilter(allItems);
@@ -164,9 +265,10 @@ function renderPreview() {
     });
 
     const dirText = previewSortDir === 'asc' ? '升序' : '降序';
+    const modeLabel = previewSortPrimaryLabel();
     previewCount.textContent = q
-      ? `搜索结果 ${totalShown} 首（按难度${dirText}${previewStableSuffix()}）`
-      : `共 ${totalShown} 首（按难度${dirText}${previewStableSuffix()}）`;
+      ? `搜索结果 ${totalShown} 首（按${modeLabel}${dirText}${previewStableSuffix()}）`
+      : `共 ${totalShown} 首（按${modeLabel}${dirText}${previewStableSuffix()}）`;
   } else {
     // ===== 按单曲 Rating 排序：Stable B50 + 剩余 =====
     const sortedDesc = [...results].sort((a, b) => b.rating - a.rating);
@@ -184,6 +286,10 @@ function renderPreview() {
       unstableResults = unstableResults.filter(r => r.chartId !== null && r.chartId !== undefined);
       untouched = untouched.filter(s => s.chartId !== null && s.chartId !== undefined);
     }
+    if (previewTagFilter.length > 0) {
+      unstableResults = unstableResults.filter(r => extraTagsMatch(getExtraTags(r, false), previewTagFilter));
+      untouched = untouched.filter(s => extraTagsMatch(getExtraTags(s, false), previewTagFilter));
+    }
 
     // 非 Stable 谱面不占用 B50 名额；B50 成员始终按 Rating 最高的 50 张确定。
     // 隐藏未上架只是显示筛选，不能改变 B50 成员，否则后面的谱面会挤进 B50。
@@ -193,6 +299,10 @@ function renderPreview() {
     if (previewHideNoChart) {
       b50Display = b50Display.filter(previewHasChart);
       stableRest = stableRest.filter(r => r.chartId !== null && r.chartId !== undefined);
+    }
+    if (previewTagFilter.length > 0) {
+      b50Display = b50Display.filter(item => extraTagsMatch(getExtraTags(item.data, false), previewTagFilter));
+      stableRest = stableRest.filter(r => extraTagsMatch(getExtraTags(r, false), previewTagFilter));
     }
     if (previewSortDir === 'asc') b50Display = b50Display.slice().reverse();
 
@@ -249,6 +359,7 @@ function renderPreview() {
   }
 
   previewList.innerHTML = html;
+  schedulePreviewTagFit();
   previewList.querySelectorAll('.art-box').forEach(el => illustObserver.observe(el));
 
   previewList.querySelectorAll('.preview-item').forEach(item => {
@@ -272,6 +383,7 @@ function renderSegmentPreview() {
   if (previewHideNoChart) {
     items = items.filter(seg => seg.chartId !== null && seg.chartId !== undefined);
   }
+  items = previewTagsFilter(items, true);
 
   const factor = previewDirFactor();
   items.sort((a, b) => {
@@ -285,6 +397,19 @@ function renderSegmentPreview() {
       if (diff !== 0) return diff;
       const ratingDiff = previewCompareNullable(ar, br, factor);
       if (ratingDiff !== 0) return ratingDiff;
+    } else if (previewSortMode === 'name') {
+      const cmp = String(a.name || '').localeCompare(String(b.name || ''), 'zh-CN');
+      const diff = previewSortDir === 'asc' ? cmp : -cmp;
+      if (diff !== 0) return diff;
+      const difficultyDiff = previewCompareNullable(ad, bd, -1);
+      if (difficultyDiff !== 0) return difficultyDiff;
+    } else if (previewSortMode === 'recommendation') {
+      const ar2 = typeof getExtraRecommendation === 'function' ? getExtraRecommendation(a, true) : 0;
+      const br2 = typeof getExtraRecommendation === 'function' ? getExtraRecommendation(b, true) : 0;
+      const diff = previewCompareNullable(ar2, br2, factor);
+      if (diff !== 0) return diff;
+      const ratingDiff = previewCompareNullable(ar, br, -1);
+      if (ratingDiff !== 0) return ratingDiff;
     } else {
       const diff = previewCompareNullable(ar, br, factor);
       if (diff !== 0) return diff;
@@ -295,9 +420,11 @@ function renderSegmentPreview() {
   });
 
   const dirText = previewSortDir === 'asc' ? '升序' : '降序';
+  const modeLabel = previewSortPrimaryLabel();
+  const tagSuffix = previewTagFilter.length > 0 ? `，标签筛选 ${previewTagFilter.length} 项` : '';
   previewCount.textContent = q
-    ? `搜索结果 ${items.length} 个段位（按${previewSortMode === 'constant' ? '难度' : 'Rating'}${dirText}${previewHideNoChart ? '，已隐藏未上架' : ''}）`
-    : `共 ${items.length} 个段位（按${previewSortMode === 'constant' ? '难度' : 'Rating'}${dirText}${previewHideNoChart ? '，已隐藏未上架' : ''}）`;
+    ? `搜索结果 ${items.length} 个段位（按${modeLabel}${dirText}${previewHideNoChart ? '，已隐藏未上架' : ''}${tagSuffix}）`
+    : `共 ${items.length} 个段位（按${modeLabel}${dirText}${previewHideNoChart ? '，已隐藏未上架' : ''}${tagSuffix}）`;
 
   if (items.length === 0) {
     previewList.innerHTML = q
@@ -307,6 +434,7 @@ function renderSegmentPreview() {
   }
 
   previewList.innerHTML = items.map(seg => renderSegmentPreviewItem(seg)).join('');
+  schedulePreviewTagFit();
   previewList.querySelectorAll('.art-box').forEach(el => illustObserver.observe(el));
   previewList.querySelectorAll('.preview-item').forEach(el => {
     el.addEventListener('click', function() {
@@ -333,8 +461,8 @@ function renderSegmentPreviewItem(seg) {
       ${artBoxHtml(seg.chartId || '', seg.coverKey || '')}
       <div class="preview-info">
         <div class="preview-name" title="${escapeHtml(seg.name)}">${escapeHtml(seg.name)}</div>
-        <div class="preview-meta">难度 ${difficultyDisplay} · Phira ID ${seg.chartId != null ? seg.chartId : '—'}</div>
-        <div class="preview-rec">${recommendationBadgeHtml(seg, true)}</div>
+        <div class="preview-meta">${recommendationBadgeHtml(seg, true)}<span class="preview-meta-text">难度 ${difficultyDisplay} · Phira ID ${seg.chartId != null ? seg.chartId : '—'}</span></div>
+        <div class="preview-tags">${previewTagsHtml(getExtraTags(seg, true), true)}</div>
       </div>
       <div class="preview-right">
         <div class="preview-stacc" style="color:${staccColor};">${staccDisplay}</div>
@@ -364,8 +492,8 @@ function renderPreviewItem(data, rank, type) {
         ${artBoxHtml(chartId, coverKey)}
         <div class="preview-info">
           <div class="preview-name" title="${escapeHtml(name)}">${rankPrefix}${escapeHtml(name)}</div>
-          <div class="preview-meta">定数 ${constant} · Chart ID ${chartId || '—'}${stableBadge}</div>
-          <div class="preview-rec">${recommendationBadgeHtml(data, false)}</div>
+          <div class="preview-meta">${recommendationBadgeHtml(data, false)}<span class="preview-meta-text">定数 ${constant} · Chart ID ${chartId || '—'}${stableBadge}</span></div>
+          <div class="preview-tags">${previewTagsHtml(getExtraTags(data, false), false)}</div>
         </div>
         <div class="preview-right"><div class="preview-untouched">未游玩</div></div>
       </div>`;
@@ -382,8 +510,8 @@ function renderPreviewItem(data, rank, type) {
       ${artBoxHtml(chartId, coverKey)}
       <div class="preview-info">
         <div class="preview-name" title="${escapeHtml(name)}">${rankPrefix}${escapeHtml(name)}</div>
-        <div class="preview-meta">定数 ${constant} · Chart ID ${chartId || '—'}${stableBadge}</div>
-        <div class="preview-rec">${recommendationBadgeHtml(data, false)}</div>
+        <div class="preview-meta">${recommendationBadgeHtml(data, false)}<span class="preview-meta-text">定数 ${constant} · Chart ID ${chartId || '—'}${stableBadge}</span></div>
+        <div class="preview-tags">${previewTagsHtml(getExtraTags(data, false), false)}</div>
       </div>
       <div class="preview-right">
         <div class="preview-stacc" style="color:${staccColor};">${staccDisplay}</div>
@@ -588,6 +716,10 @@ function renderDetailPage(item, isSegment) {
   }
 
   if (detailRecommendation) detailRecommendation.innerHTML = recommendationBadgeHtml(song, isSeg);
+  if (detailTags) {
+    const tagsHtml = extraTagsBadgeHtml(getExtraTags(song, isSeg), isSeg);
+    detailTags.innerHTML = tagsHtml || '<span class="detail-tags-empty">—</span>';
+  }
 
   if (isSeg) {
     detailStableRow.style.display = 'none';
@@ -892,5 +1024,10 @@ if (detailAccInput) {
       syncDetailAccEditor(detailCurrentSong);
     }
   });
+}
+
+window.addEventListener('resize', schedulePreviewTagFit);
+if (document.fonts && document.fonts.ready) {
+  document.fonts.ready.then(schedulePreviewTagFit).catch(() => {});
 }
 

@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="ocr.css">
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes" />
-<title>DFC Rating计算 · v5.19.1</title>
+<title>DFC Rating计算 · v5.21.2</title>
 <link rel="icon" type="image/png" href="site-icon.png" />
 <link rel="preload" as="image" href="site-icon.png" />
 <link rel="preconnect" href="https://cdn.jsdmirror.com" />
@@ -20,7 +20,7 @@
       <img class="nav-brand-icon" src="site-icon.png" alt="DFC Rating 图标" width="40" height="40" />
       <div class="nav-title-wrap">
         <div class="nav-title">DFC Rating计算</div>
-        <div class="nav-version" id="navVersion">v5.19.1</div>
+        <div class="nav-version" id="navVersion">v5.21.2</div>
       </div>
     </div>
     <nav class="nav-menu">
@@ -233,6 +233,10 @@
         <div class="detail-row">
           <span class="detail-label">推荐度</span>
           <span class="detail-recommendation" id="detailRecommendation">—</span>
+        </div>
+        <div class="detail-row detail-tags-row" id="detailTagsRow">
+          <span class="detail-label">标签</span>
+          <span class="detail-tags" id="detailTags">—</span>
         </div>
         <div class="detail-row" id="detailStableRow">
           <span class="detail-label">Stable</span>
@@ -690,7 +694,7 @@
         <button class="dev-feature-card" type="button" data-dev-open="extra">
           <span class="dev-feature-icon">⭐</span>
           <span class="dev-feature-title">附加数据管理</span>
-          <span class="dev-feature-desc">编辑推荐度等附加数据，只作用于 data/data-songs.js 与 data/data-segments.js 中原有的谱面和段位。</span>
+          <span class="dev-feature-desc">编辑推荐度与标签等附加数据，只作用于 data/data-songs.js 与 data/data-segments.js 中原有的谱面和段位。</span>
           <span class="dev-feature-go">进入编辑 →</span>
         </button>
       </div>
@@ -801,14 +805,14 @@
       <div class="dev-header">
         <div>
           <h2>⭐ 附加数据管理</h2>
-          <p class="dev-subtitle">编辑推荐度等附加数据。这里只列出 data/data-songs.js 与 data/data-segments.js 中已有的谱面和段位，不包含在谱面数据管理里新增的本地数据。</p>
+          <p class="dev-subtitle">编辑推荐度与标签等附加数据。这里只列出 data/data-songs.js 与 data/data-segments.js 中已有的谱面和段位，不包含在谱面数据管理里新增的本地数据。</p>
         </div>
         <span class="dev-local-badge">LOCAL ONLY</span>
       </div>
 
       <div class="dev-notice">
         <span>💡</span>
-        <span>推荐度用于表示谱面对应实力新手的适合程度，1~5 分别为很低、低、合适、高、很高。这里的修改只影响当前编辑页的草稿，不会立即改变谱面预览或详情页；点击「⇄ 导出与导入」导出 data-extra.js 并替换网站文件后才会正式生效。</span>
+        <span>推荐度 0 表示未编辑，1~5 分别为很低、低、合适、高、很高。标签可多选，键型专属与普通键型不能同时选择，段位固定拥有「段位」标签。这里的修改只影响当前编辑页的草稿，不会立即改变谱面预览或详情页；点击「⇄ 导出与导入」导出 data-extra.js 并替换网站文件后才会正式生效。</span>
       </div>
 
       <div class="dev-tabs">
@@ -819,6 +823,10 @@
       <div class="dev-toolbar">
         <div class="dev-toolbar-actions">
           <button class="btn btn-success" id="devExtraDataIoBtn" type="button">⇄ 导出与导入</button>
+          <button class="btn btn-outline btn-sm dev-sort-btn" id="devExtraSortBtn" type="button">
+            <span class="dev-sort-icon">⇅</span>
+            <span class="dev-sort-label" id="devExtraSortLabel">排序</span>
+          </button>
         </div>
         <span class="dev-count" id="devExtraCount">—</span>
       </div>
@@ -1016,12 +1024,12 @@
       <button class="dev-modal-close" id="devExtraIoClose" type="button" aria-label="关闭">×</button>
     </div>
     <div class="dev-io-body">
-      <p class="dev-io-desc">整份文件用于替换 data/data-extra.js；部分修改只同步推荐度的本地改动。</p>
+      <p class="dev-io-desc">整份文件用于替换 data/data-extra.js；部分修改只同步推荐度与标签的本地改动。</p>
       <div class="dev-io-grid">
         <button class="btn btn-success" type="button" data-extra-io="full-export">⬇ 完整导出 data-extra</button>
         <button class="btn btn-info" type="button" data-extra-io="full-import">📥 完整导入 data-extra</button>
-        <button class="btn btn-warning" type="button" data-extra-io="partial-export">📤 部分导出推荐度</button>
-        <button class="btn btn-violet" type="button" data-extra-io="partial-import">📥 部分导入推荐度</button>
+        <button class="btn btn-warning" type="button" data-extra-io="partial-export">📤 部分导出推荐度与标签</button>
+        <button class="btn btn-violet" type="button" data-extra-io="partial-import">📥 部分导入推荐度与标签</button>
       </div>
       <div class="dev-io-footer">
         <button class="btn btn-danger-soft btn-sm" type="button" id="devExtraResetBtn">↺ 恢复默认值</button>
@@ -1035,15 +1043,47 @@
 <div class="dev-modal-overlay" id="devExtraPartialModal" hidden>
   <div class="dev-modal dev-import-modal" role="dialog" aria-modal="true" aria-labelledby="devExtraPartialTitle">
     <div class="dev-modal-header">
-      <h3 id="devExtraPartialTitle">导入推荐度修改</h3>
+      <h3 id="devExtraPartialTitle">导入推荐度与标签修改</h3>
       <button class="dev-modal-close" id="devExtraPartialClose" type="button" aria-label="关闭">×</button>
     </div>
-    <p class="dev-import-desc">粘贴其他设备「部分导出推荐度」复制的内容，只更新当前浏览器中的附加数据草稿。</p>
+    <p class="dev-import-desc">粘贴其他设备「部分导出推荐度与标签」复制的内容，只更新当前浏览器中的附加数据草稿。</p>
     <textarea id="devExtraPartialTextarea" class="dev-import-textarea" placeholder="在此粘贴 DFC-DEV-EXTRA/1 ... 文本" spellcheck="false"></textarea>
     <div class="dev-form-error" id="devExtraPartialError" role="alert"></div>
     <div class="dev-modal-actions">
       <button type="button" class="btn btn-outline" id="devExtraPartialCancel">取消</button>
       <button type="button" class="btn btn-primary" id="devExtraPartialConfirm">导入到草稿</button>
+    </div>
+  </div>
+</div>
+
+<!-- 开发者选项：附加数据可视化编辑 -->
+<div class="dev-modal-overlay" id="devExtraEditModal" hidden>
+  <div class="dev-modal extra-edit-modal" role="dialog" aria-modal="true" aria-labelledby="devExtraEditTitle">
+    <div class="dev-modal-header">
+      <h3 id="devExtraEditTitle">✏️ 编辑附加数据</h3>
+      <button class="dev-modal-close" id="devExtraEditClose" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="extra-edit-body">
+      <div class="extra-edit-chart">
+        <strong id="devExtraEditName">—</strong>
+        <span id="devExtraEditMeta">—</span>
+      </div>
+      <label class="extra-edit-rec-row" for="devExtraEditRecommendation">
+        <span>推荐度</span>
+        <select id="devExtraEditRecommendation">
+          <option value="0">0 · 未编辑</option>
+          <option value="1">1 · 很低</option>
+          <option value="2">2 · 低</option>
+          <option value="3">3 · 合适</option>
+          <option value="4">4 · 高</option>
+          <option value="5">5 · 很高</option>
+        </select>
+      </label>
+      <div class="extra-tag-editor" id="devExtraEditTags"></div>
+    </div>
+    <div class="dev-modal-actions">
+      <button type="button" class="btn btn-outline" id="devExtraEditCancel">取消</button>
+      <button type="button" class="btn btn-primary" id="devExtraEditSave">保存到本地草稿</button>
     </div>
   </div>
 </div>

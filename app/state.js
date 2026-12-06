@@ -95,6 +95,7 @@ const detailArtPh = $('detailArtPh');
 const detailName = $('detailName');
 const detailConstBadge = $('detailConstBadge');
 const detailRecommendation = $('detailRecommendation');
+const detailTags = $('detailTags');
 const detailStableRow = $('detailStableRow');
 const detailStableBadge = $('detailStableBadge');
 const detailNonStableNote = $('detailNonStableNote');
@@ -329,6 +330,7 @@ let previewSortMode = 'rating';   // 'rating' | 'constant'
 let previewSortDir = 'desc';      // 'desc' | 'asc'
 let previewStableMode = 'mix';    // 'mix' | 'top' | 'hide'
 let previewHideNoChart = false;   // 隐藏没有 Phira ID 的条目
+let previewTagFilter = [];        // 需同时包含的标签
 let previewMode = 'single';       // 'single' | 'segment'
 
 // 详情页当前谱面
