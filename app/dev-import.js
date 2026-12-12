@@ -3,13 +3,27 @@
 // 只读取压缩包内的 JSON，不保存音频、图片等资源。
 
 const DEV_IMPORT_STORAGE_KEY = 'dfc_rating_imported_songs_v1';
+const DEV_IMPORT_AUTO_JUMP_KEY = 'dfc_rating_import_auto_jump_v1';
 const DEV_IMPORT_MAX_FILE_BYTES = 30 * 1024 * 1024;
 const DEV_IMPORT_MAX_JSON_BYTES = 80 * 1024 * 1024;
+
+const DEV_IMPORT_BATCH_FIELDS = [
+  { key: 'name', label: '曲名' },
+  { key: 'constant', label: '定数' },
+  { key: 'chartId', label: 'Phira ID' },
+  { key: 'stable', label: 'Stable 状态' },
+  { key: 'yellowRatio', label: '黄键占比' },
+  { key: 'charter', label: '谱师' },
+  { key: 'composer', label: '曲师' },
+  { key: 'pending', label: '待定状态' }
+];
 
 let devImportedSongs = [];
 let devFileImportReady = false;
 let devFileImportBusy = false;
 let devFileImportErrors = [];
+let devFileImportAutoJump = true;
+let devFileImportBatchField = '';
 
 function devFileU16(view, offset) {
   return view.getUint16(offset, true);
@@ -158,6 +172,29 @@ async function devFileReadChartJson(buffer) {
   throw new Error(`压缩包内没有可读取的谱面 JSON。${errors.length ? ' ' + errors.slice(0, 2).join('；') : ''}`);
 }
 
+function devImportFormatBpm(value) {
+  return String(Number(Number(value).toFixed(2)));
+}
+
+function devImportNormalizeBpm(value) {
+  if (value === null || value === undefined) return null;
+  const text = String(value).trim().replace(/\s*[~-]\s*/g, '~');
+  if (text === '') return null;
+  const single = text.match(/^(\d+(?:\.\d+)?)$/);
+  if (single) {
+    const n = Number(single[1]);
+    return Number.isFinite(n) && n > 0 ? devImportFormatBpm(n) : null;
+  }
+  const range = text.match(/^(\d+(?:\.\d+)?)~(\d+(?:\.\d+)?)$/);
+  if (!range) return null;
+  const a = Number(range[1]);
+  const b = Number(range[2]);
+  if (!Number.isFinite(a) || !Number.isFinite(b) || a <= 0 || b <= 0) return null;
+  const min = Math.min(a, b);
+  const max = Math.max(a, b);
+  return min === max ? devImportFormatBpm(min) : `${devImportFormatBpm(min)}~${devImportFormatBpm(max)}`;
+}
+
 function devFileParseChartData(data, filename) {
   const meta = data.META && typeof data.META === 'object' ? data.META : {};
   const baseName = devFileBaseName(filename);
@@ -180,7 +217,9 @@ function devFileParseChartData(data, filename) {
   const bpmValues = bpmList
     .map(item => Number(item && item.bpm))
     .filter(n => Number.isFinite(n) && n > 0);
-  const bpm = bpmValues.length ? bpmValues[0] : null;
+  const bpm = bpmValues.length
+    ? devImportNormalizeBpm(`${Math.min(...bpmValues)}~${Math.max(...bpmValues)}`)
+    : null;
 
   return {
     _importId: devMakeId('imp'),
@@ -234,7 +273,7 @@ function devFileNormalizeImported(item) {
     levelText: String(item.levelText || ''),
     noteTotal: devNullableNumber(item.noteTotal),
     yellowTotal: devNullableNumber(item.yellowTotal),
-    bpm: devNullableNumber(item.bpm),
+    bpm: devImportNormalizeBpm(item.bpm),
     _importedAt: Number(item._importedAt) || 0
   };
   return out;
@@ -281,15 +320,197 @@ function devFileImportRenderErrors() {
   el.innerHTML = `<ul>${devFileImportErrors.map(text => `<li>${escapeHtml(text)}</li>`).join('')}</ul>`;
 }
 
+function devFileImportLoadAutoJump() {
+  try {
+    const saved = localStorage.getItem(DEV_IMPORT_AUTO_JUMP_KEY);
+    devFileImportAutoJump = saved !== '0';
+  } catch (e) {
+    devFileImportAutoJump = true;
+  }
+}
+
+function devFileImportSetAutoJump(value, persist = true) {
+  devFileImportAutoJump = !!value;
+  const btn = $('devImportAutoJumpToggle');
+  if (btn) {
+    btn.setAttribute('aria-pressed', devFileImportAutoJump ? 'true' : 'false');
+    btn.textContent = `上传后跳转：${devFileImportAutoJump ? '开启' : '关闭'}`;
+    btn.classList.toggle('is-on', devFileImportAutoJump);
+  }
+  if (!persist) return;
+  try {
+    localStorage.setItem(DEV_IMPORT_AUTO_JUMP_KEY, devFileImportAutoJump ? '1' : '0');
+  } catch (e) {}
+}
+
+function devFileImportBatchLabel(field) {
+  const option = DEV_IMPORT_BATCH_FIELDS.find(item => item.key === field);
+  return option ? option.label : '';
+}
+
+function devFileImportBatchRow(item) {
+  const field = devFileImportBatchField;
+  if (!field) return '';
+  const id = escapeHtml(item._importId);
+  const label = devFileImportBatchLabel(field);
+  if (field === 'stable') {
+    const stable = item.stable !== false;
+    return `
+      <div class="dev-import-batch-row" data-import-id="${id}">
+        <span class="dev-import-batch-label">批量 ${escapeHtml(label)}</span>
+        <div class="dev-stable-toggle dev-import-batch-toggle">
+          <button type="button" data-import-batch-stable="true" class="${stable ? 'active' : ''}">Stable</button>
+          <button type="button" data-import-batch-stable="false" class="${stable ? '' : 'active'}">非 Stable</button>
+        </div>
+      </div>`;
+  }
+  if (field === 'pending') {
+    const pending = item.pending !== false;
+    return `
+      <div class="dev-import-batch-row" data-import-id="${id}">
+        <span class="dev-import-batch-label">批量 ${escapeHtml(label)}</span>
+        <button class="dev-pending-toggle ${pending ? 'is-on' : ''}" type="button" data-import-batch-pending="1" aria-pressed="${pending ? 'true' : 'false'}">${pending ? '开启' : '关闭'}</button>
+      </div>`;
+  }
+
+  let value = '';
+  let attrs = 'type="text"';
+  if (field === 'constant') {
+    value = item.constant == null ? '' : item.constant;
+    attrs = 'type="number" step="any" min="0"';
+  } else if (field === 'chartId') {
+    value = item.chartId == null ? '' : item.chartId;
+    attrs = 'type="number" step="1" min="1"';
+  } else if (field === 'yellowRatio') {
+    value = item.yellowRatio == null ? '' : String(Number((Number(item.yellowRatio) * 100).toFixed(4)));
+    attrs = 'type="number" step="any" min="0" max="100"';
+  } else if (field === 'name') {
+    value = item.name || '';
+  } else if (field === 'charter') {
+    value = item.charter || '';
+  } else if (field === 'composer') {
+    value = item.composer || '';
+  }
+  const suffix = field === 'yellowRatio' ? '<span class="dev-import-batch-suffix">%</span>' : '';
+  return `
+    <label class="dev-import-batch-row">
+      <span class="dev-import-batch-label">批量 ${escapeHtml(label)}</span>
+      <span class="dev-import-batch-input-wrap">
+        <input class="dev-import-batch-input" ${attrs} data-import-batch="${escapeHtml(field)}" data-import-id="${id}" value="${escapeHtml(String(value))}" />
+        ${suffix}
+      </span>
+    </label>`;
+}
+
+function devFileImportApplyBatch(id, field, raw) {
+  const item = devImportedSongs.find(song => song._importId === id);
+  if (!item) return false;
+  const value = String(raw == null ? '' : raw).trim();
+
+  if (field === 'name') {
+    if (!value) {
+      devToast('曲名不能为空');
+      return false;
+    }
+    item.name = value;
+  } else if (field === 'constant') {
+    if (value === '') {
+      item.constant = null;
+    } else {
+      const n = Number(value);
+      if (!Number.isFinite(n) || n <= 0) {
+        devToast('定数必须是大于 0 的数字');
+        return false;
+      }
+      item.constant = n;
+    }
+  } else if (field === 'chartId') {
+    if (value === '') {
+      item.chartId = null;
+    } else {
+      const n = Number(value);
+      if (!Number.isInteger(n) || n <= 0) {
+        devToast('Phira ID 必须是大于 0 的整数');
+        return false;
+      }
+      item.chartId = n;
+    }
+  } else if (field === 'yellowRatio') {
+    if (value === '') {
+      item.yellowRatio = null;
+    } else {
+      const n = Number(value);
+      if (!Number.isFinite(n) || n < 0 || n > 100) {
+        devToast('黄键占比必须是 0~100 之间的数字');
+        return false;
+      }
+      item.yellowRatio = Number((n / 100).toFixed(12));
+    }
+  } else if (field === 'charter') {
+    item.charter = normalizeSongMeta(value);
+  } else if (field === 'composer') {
+    item.composer = normalizeSongMeta(value);
+  } else {
+    return false;
+  }
+
+  devFileSaveImported();
+  devFileImportRender();
+  return true;
+}
+
+function devFileImportSetBatchToggle(id, field, value) {
+  const item = devImportedSongs.find(song => song._importId === id);
+  if (!item) return;
+  if (field === 'pending' && !value && !devSongIsComplete(item)) {
+    devToast('请先补全曲名、定数和黄键占比，再关闭待定');
+    return;
+  }
+  if (field === 'stable') item.stable = !!value;
+  else if (field === 'pending') item.pending = !!value;
+  else return;
+  devFileSaveImported();
+  devFileImportRender();
+}
+
+function devFileImportOpenEdit(id) {
+  const item = devImportedSongs.find(song => song._importId === id);
+  if (!item) return;
+  devOpenModal('songs', { ...item, _devSource: 'imported', _devId: item._importId });
+}
+
+function devFileImportRenderBatchOptions() {
+  const box = $('devImportBatchOptions');
+  if (!box) return;
+  box.innerHTML = DEV_IMPORT_BATCH_FIELDS.map(option => `
+    <button class="dev-import-batch-option ${devFileImportBatchField === option.key ? 'active' : ''}" type="button" data-import-batch-field="${escapeHtml(option.key)}">
+      ${escapeHtml(option.label)}
+    </button>`).join('');
+}
+
+function devFileImportOpenBatch() {
+  devFileImportRenderBatchOptions();
+  const modal = $('devImportBatchModal');
+  if (modal) modal.hidden = false;
+}
+
+function devFileImportSetBatchField(field) {
+  devFileImportBatchField = DEV_IMPORT_BATCH_FIELDS.some(option => option.key === field) ? field : '';
+  const modal = $('devImportBatchModal');
+  if (modal) modal.hidden = true;
+  devFileImportRender();
+}
+
 function devFileImportCard(item) {
   const pending = item.pending !== false;
+  const stable = item.stable !== false;
   const name = item.name || '未命名谱面';
   const source = item.sourceFile || '本地文件';
   const levelText = item.levelText || '未读取';
-  const constantValue = item.constant == null ? '' : item.constant;
-  const bpmText = item.bpm == null ? '—' : devNumber(item.bpm, 2);
+  const bpmText = item.bpm == null ? '—' : String(item.bpm);
   const notesText = item.noteTotal == null ? '—' : devNumber(item.noteTotal, 0);
   const yellowText = item.yellowTotal == null ? '—' : devNumber(item.yellowTotal, 0);
+  const batchRow = devFileImportBatchRow(item);
   return `
     <div class="dev-item dev-imported ${pending ? 'is-pending' : ''}" style="--dev-accent:#94a3b8;">
       ${artBoxHtml('')}
@@ -297,14 +518,13 @@ function devFileImportCard(item) {
         <div class="dev-item-title">
           <span class="dev-item-name" title="${escapeHtml(name)}">${escapeHtml(name)}</span>
           <span class="dev-badge new">导入</span>
+          <span class="dev-badge ${stable ? 'stable' : 'unstable'}">${stable ? 'Stable' : '非 Stable'}</span>
           ${pending ? '<span class="dev-badge pending">待定</span>' : ''}
         </div>
-        <div class="dev-import-edit-row">
-          <label>定数 <input class="dev-import-constant" type="number" step="any" min="0" value="${escapeHtml(String(constantValue))}" data-import-constant="${escapeHtml(item._importId)}" /></label>
-          <span class="dev-import-origin">原始等级：${escapeHtml(levelText)}</span>
-        </div>
         <div class="dev-item-meta">
-          Phira ID <b>null</b>
+          Phira ID <b>${item.chartId == null ? 'null' : escapeHtml(String(item.chartId))}</b>
+          · 定数 <b>${item.constant == null ? '—' : devNumber(item.constant, 2)}</b>
+          · 原始等级 <b>${escapeHtml(levelText)}</b>
           · 谱师 <b>${escapeHtml(item.charter || '未知')}</b>
           · 曲师 <b>${escapeHtml(item.composer || '未知')}</b>
           · 黄键占比 <b>${devPercent(item.yellowRatio)}</b>
@@ -312,9 +532,10 @@ function devFileImportCard(item) {
           · BPM <b>${bpmText}</b>
           · 来源 <b>${escapeHtml(source)}</b>
         </div>
+        ${batchRow}
       </div>
       <div class="dev-item-actions dev-import-actions">
-        <button class="dev-edit" type="button" data-import-toggle="${escapeHtml(item._importId)}" aria-pressed="${pending ? 'true' : 'false'}">待定：${pending ? '开启' : '关闭'}</button>
+        <button class="dev-edit" type="button" data-import-edit="${escapeHtml(item._importId)}">✏️ 修改</button>
         ${pending ? '' : `<button class="dev-edit dev-import-upload" type="button" data-import-upload="${escapeHtml(item._importId)}">⬆ 上传到谱面数据</button>`}
         <button class="dev-delete" type="button" data-import-remove="${escapeHtml(item._importId)}">移除</button>
       </div>
@@ -326,6 +547,12 @@ function devFileImportRender() {
   const count = $('devImportedCount');
   if (!list) return;
   if (count) count.textContent = String(devImportedSongs.length);
+  const batchBtn = $('devImportBatchBtn');
+  if (batchBtn) {
+    const batchLabel = devFileImportBatchLabel(devFileImportBatchField);
+    batchBtn.textContent = batchLabel ? `批量编辑：${batchLabel}` : '批量编辑';
+    batchBtn.classList.toggle('is-active', !!devFileImportBatchField);
+  }
   if (!devImportedSongs.length) {
     list.innerHTML = '<div class="dev-empty">还没有读取谱面。拖入 .pez / .zip 文件后会显示在这里。</div>';
     return;
@@ -383,11 +610,12 @@ function devFileImportUpload(id) {
   const song = {
     name: item.name,
     constant: item.constant,
-    chartId: null,
+    chartId: item.chartId == null ? null : item.chartId,
     yellowRatio: item.yellowRatio,
-    stable: false,
+    stable: item.stable !== false,
     charter: item.charter,
     composer: item.composer,
+    bpm: item.bpm,
     pending: false,
     _devId: devMakeId('song')
   };
@@ -395,9 +623,15 @@ function devFileImportUpload(id) {
   devImportedSongs = devImportedSongs.filter(songItem => songItem._importId !== id);
   devSaveState();
   devFileSaveImported();
-  devShowScreen('manager');
-  devSetTab('songs');
-  devToast('已上传到谱面数据，记得在管理页继续补全或导出');
+  if (devFileImportAutoJump) {
+    devShowScreen('manager');
+    devSetTab('songs');
+    devToast('已上传到谱面数据，记得在管理页继续补全或导出');
+  } else {
+    devFileImportRender();
+    devFileImportSetStatus('已上传到谱面数据，当前停留在读取列表。', false);
+    devToast('已上传到谱面数据');
+  }
 }
 
 function devFileImportRemove(id) {
@@ -477,6 +711,9 @@ function devFileImportInit() {
   devFileImportReady = true;
   devFileLoadImported();
 
+  devFileImportLoadAutoJump();
+  devFileImportSetAutoJump(devFileImportAutoJump, false);
+
   const zone = $('devFileDrop');
   const input = $('devFileInput');
   if (!zone || !input) return;
@@ -517,7 +754,38 @@ function devFileImportInit() {
   });
 
   $('devImportedClear').addEventListener('click', devFileImportClear);
+  $('devImportAutoJumpToggle').addEventListener('click', () => {
+    devFileImportSetAutoJump(!devFileImportAutoJump);
+  });
+  $('devImportBatchBtn').addEventListener('click', devFileImportOpenBatch);
+  $('devImportBatchClose').addEventListener('click', () => { $('devImportBatchModal').hidden = true; });
+  $('devImportBatchCancel').addEventListener('click', () => { $('devImportBatchModal').hidden = true; });
+  $('devImportBatchClear').addEventListener('click', () => devFileImportSetBatchField(''));
+  $('devImportBatchOptions').addEventListener('click', (e) => {
+    const option = e.target.closest('[data-import-batch-field]');
+    if (option) devFileImportSetBatchField(option.dataset.importBatchField);
+  });
+
   $('devImportedList').addEventListener('click', (e) => {
+    const edit = e.target.closest('[data-import-edit]');
+    if (edit) {
+      devFileImportOpenEdit(edit.dataset.importEdit);
+      return;
+    }
+    const stable = e.target.closest('[data-import-batch-stable]');
+    if (stable) {
+      const row = stable.closest('[data-import-id]');
+      const id = row ? row.dataset.importId : '';
+      if (id) devFileImportSetBatchToggle(id, 'stable', stable.dataset.importBatchStable === 'true');
+      return;
+    }
+    const pending = e.target.closest('[data-import-batch-pending]');
+    if (pending) {
+      const row = pending.closest('[data-import-id]');
+      const importId = row ? row.dataset.importId : '';
+      if (importId) devFileImportSetBatchToggle(importId, 'pending', pending.getAttribute('aria-pressed') !== 'true');
+      return;
+    }
     const toggle = e.target.closest('[data-import-toggle]');
     if (toggle) {
       devFileImportTogglePending(toggle.dataset.importToggle);
@@ -532,6 +800,11 @@ function devFileImportInit() {
     if (remove) devFileImportRemove(remove.dataset.importRemove);
   });
   $('devImportedList').addEventListener('change', (e) => {
+    const batch = e.target.closest('[data-import-batch]');
+    if (batch && devFileImportBatchField) {
+      devFileImportApplyBatch(batch.dataset.importId, batch.dataset.importBatch, batch.value);
+      return;
+    }
     const input = e.target.closest('[data-import-constant]');
     if (!input) return;
     if (!devFileImportUpdateConstant(input.dataset.importConstant, input.value)) {

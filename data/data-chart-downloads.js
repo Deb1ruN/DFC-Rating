@@ -1,6 +1,6 @@
 // 由 generate-netlify-mapping.js 生成
 // 站点：https://dfc-rating-charts.netlify.app
-// 生成时间：2026-12-02T13:09:52.629Z
+// 生成时间：2026-12-12T19:33:41.839Z
 // 说明：空字符串代表该谱面尚未整理或未上传。
 window.CHART_DOWNLOADS = {
   "id-18338": "https://dfc-rating-charts.netlify.app/charts/id-18338.pez",

@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="ocr.css">
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes" />
-<title>DFC Rating计算 · v5.21.2</title>
+<title>DFC Rating计算 · v5.24.0</title>
 <link rel="icon" type="image/png" href="site-icon.png" />
 <link rel="preload" as="image" href="site-icon.png" />
 <link rel="preconnect" href="https://cdn.jsdmirror.com" />
@@ -20,7 +20,7 @@
       <img class="nav-brand-icon" src="site-icon.png" alt="DFC Rating 图标" width="40" height="40" />
       <div class="nav-title-wrap">
         <div class="nav-title">DFC Rating计算</div>
-        <div class="nav-version" id="navVersion">v5.21.2</div>
+        <div class="nav-version" id="navVersion">v5.24.0</div>
       </div>
     </div>
     <nav class="nav-menu">
@@ -218,65 +218,87 @@
 
     <div class="detail-body">
       <div class="detail-info-card">
-        <div class="detail-name" id="detailName">—</div>
-        <div class="detail-nonstable-note" id="detailNonStableNote" hidden>⚠️ 非 Stable 谱面：单曲 Rating 正常计算，但不计入玩家 Rating 均值与 B50。</div>
-        <div class="detail-acc-editor" id="detailAccEditor">
-          <span class="detail-acc-label">玩家 ACC</span>
-          <input class="detail-acc-input" id="detailAccInput" type="text" inputmode="decimal" placeholder="未游玩" readonly />
-          <button class="detail-acc-edit-btn" id="detailAccEditBtn" type="button">修改</button>
-          <span class="detail-acc-hint" id="detailAccHint"></span>
+        <div class="detail-info-side detail-info-side-left">
+          <div class="detail-name" id="detailName">—</div>
+          <div class="detail-nonstable-note" id="detailNonStableNote" hidden>⚠️ 非 Stable 谱面：单曲 Rating 正常计算，但不计入玩家 Rating 均值与 B50。</div>
+          <div class="detail-acc-editor" id="detailAccEditor">
+            <span class="detail-acc-label">玩家 ACC</span>
+            <input class="detail-acc-input" id="detailAccInput" type="text" inputmode="decimal" placeholder="未游玩" readonly />
+            <button class="detail-acc-edit-btn" id="detailAccEditBtn" type="button">修改</button>
+            <span class="detail-acc-hint" id="detailAccHint"></span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">难度</span>
+            <span class="detail-const-badge" id="detailConstBadge">—</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">推荐度</span>
+            <span class="detail-recommendation" id="detailRecommendation">—</span>
+          </div>
+          <div class="detail-row detail-tags-row" id="detailTagsRow">
+            <span class="detail-label">标签</span>
+            <span class="detail-tags" id="detailTags">—</span>
+          </div>
+          <div class="detail-row" id="detailCharterRow">
+            <span class="detail-label">谱师</span>
+            <span class="detail-value" id="detailCharter">—</span>
+          </div>
+          <div class="detail-row" id="detailComposerRow">
+            <span class="detail-label">曲师</span>
+            <span class="detail-value" id="detailComposer">—</span>
+          </div>
+          <div class="detail-row" id="detailBpmRow">
+            <span class="detail-label">BPM</span>
+            <span class="detail-value detail-bpm-value" id="detailBpm">—</span>
+          </div>
         </div>
-        <div class="detail-row">
-          <span class="detail-label">难度</span>
-          <span class="detail-const-badge" id="detailConstBadge">—</span>
-        </div>
-        <div class="detail-row">
-          <span class="detail-label">推荐度</span>
-          <span class="detail-recommendation" id="detailRecommendation">—</span>
-        </div>
-        <div class="detail-row detail-tags-row" id="detailTagsRow">
-          <span class="detail-label">标签</span>
-          <span class="detail-tags" id="detailTags">—</span>
-        </div>
-        <div class="detail-row" id="detailStableRow">
-          <span class="detail-label">Stable</span>
-          <span class="detail-stable-badge" id="detailStableBadge">—</span>
-        </div>
-        <div class="detail-row">
-          <span class="detail-label">Phira ID</span>
-          <span class="detail-value" id="detailChartId">—</span>
-          <button class="detail-copy-btn" id="detailCopyBtn" title="复制谱面 ID">
-            <span id="detailCopyIcon">📋</span>
-            <span id="detailCopyText">复制</span>
-          </button>
-        </div>
-        <div class="detail-row" id="detailCharterRow">
-          <span class="detail-label">谱师</span>
-          <span class="detail-value" id="detailCharter">—</span>
-        </div>
-        <div class="detail-row" id="detailComposerRow">
-          <span class="detail-label">曲师</span>
-          <span class="detail-value" id="detailComposer">—</span>
-        </div>
-      </div>
 
-      <div class="detail-stats-card">
-        <div class="detail-stats-title" id="detailStatsTitle">📊 谱面数据</div>
-        <div class="detail-stat-row">
-          <span class="stat-label">黄键占比</span>
-          <span class="stat-value" id="detailYellow" style="color:#facc15;">—</span>
-        </div>
-        <div class="detail-stat-row">
-          <span class="stat-label">过段 ACC</span>
-          <span class="stat-value" id="detailPass" style="color:#3b82f6;">—</span>
-        </div>
-        <div class="detail-stat-row">
-          <span class="stat-label">后光 ACC</span>
-          <span class="stat-value" id="detailBacklight" style="color:#8b5cf6;">—</span>
-        </div>
-        <div class="detail-stat-row">
-          <span class="stat-label">击破 ACC</span>
-          <span class="stat-value" id="detailBreak" style="color:#10b981;">—</span>
+        <div class="detail-info-side detail-info-side-right">
+          <div class="detail-row" id="detailStableRow">
+            <span class="detail-label">Stable</span>
+            <span class="detail-stable-badge" id="detailStableBadge">—</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Phira ID</span>
+            <span class="detail-value" id="detailChartId">—</span>
+            <button class="detail-copy-btn" id="detailCopyBtn" title="复制谱面 ID">
+              <span id="detailCopyIcon">📋</span>
+              <span id="detailCopyText">复制</span>
+            </button>
+          </div>
+          <div class="detail-row detail-acc-summary-row">
+            <span class="detail-label">玩家 ACC</span>
+            <span class="detail-acc-summary" id="detailAccSummary">
+              <span class="detail-acc-original" id="detailAccOriginal">—</span>
+              <span class="detail-acc-slash">/</span>
+              <span class="detail-acc-stacc" id="detailAccStacc">—</span>
+            </span>
+          </div>
+          <div class="detail-stats-card">
+            <div class="detail-stats-title" id="detailStatsTitle">📊 谱面数据</div>
+            <div class="detail-stats-grid">
+              <div class="detail-stat-row">
+                <span class="stat-label">黄键占比</span>
+                <span class="stat-divider" aria-hidden="true"></span>
+                <span class="stat-value" id="detailYellow" style="color:#facc15;">—</span>
+              </div>
+              <div class="detail-stat-row">
+                <span class="stat-label">过段 ACC</span>
+                <span class="stat-divider" aria-hidden="true"></span>
+                <span class="stat-value" id="detailPass" style="color:#3b82f6;">—</span>
+              </div>
+              <div class="detail-stat-row">
+                <span class="stat-label">后光 ACC</span>
+                <span class="stat-divider" aria-hidden="true"></span>
+                <span class="stat-value" id="detailBacklight" style="color:#8b5cf6;">—</span>
+              </div>
+              <div class="detail-stat-row">
+                <span class="stat-label">击破 ACC</span>
+                <span class="stat-divider" aria-hidden="true"></span>
+                <span class="stat-value" id="detailBreak" style="color:#10b981;">—</span>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -792,7 +814,11 @@
 
       <div class="dev-import-toolbar">
         <h3>已读取谱面 <span class="dev-import-count" id="devImportedCount">0</span></h3>
-        <button class="btn btn-danger-soft btn-sm" type="button" id="devImportedClear">清空列表</button>
+        <div class="dev-import-toolbar-actions">
+          <button class="btn btn-info btn-sm" type="button" id="devImportBatchBtn">批量编辑</button>
+          <button class="btn btn-outline btn-sm" type="button" id="devImportAutoJumpToggle" aria-pressed="true">上传后跳转：开启</button>
+          <button class="btn btn-danger-soft btn-sm" type="button" id="devImportedClear">清空列表</button>
+        </div>
       </div>
       <div class="dev-list" id="devImportedList"></div>
     </div>
@@ -892,6 +918,12 @@
           </label>
         </div>
         <div class="dev-field-hint">谱师/曲师留空或填写 __TBD__ 时，网站会按 Phira ID 自动查询。</div>
+        <div class="dev-field-grid">
+          <label class="dev-field">
+            <span>BPM</span>
+            <input type="text" id="devSongBpm" placeholder="例如 174 或 130~180" />
+          </label>
+        </div>
         <div class="dev-field-grid">
           <label class="dev-field">
             <span>定数 <b>*</b></span>
@@ -1101,6 +1133,22 @@
     <div class="dev-modal-actions">
       <button type="button" class="btn btn-outline" id="devImportCancel">取消</button>
       <button type="button" class="btn btn-primary" id="devImportConfirm">导入并应用</button>
+    </div>
+  </div>
+</div>
+
+<!-- 开发者选项：文件读取列表的批量编辑字段选择 -->
+<div class="dev-modal-overlay" id="devImportBatchModal" hidden>
+  <div class="dev-modal dev-import-batch-modal" role="dialog" aria-modal="true" aria-labelledby="devImportBatchTitle">
+    <div class="dev-modal-header">
+      <h3 id="devImportBatchTitle">批量编辑</h3>
+      <button class="dev-modal-close" id="devImportBatchClose" type="button" aria-label="关闭">×</button>
+    </div>
+    <p class="dev-import-desc">选择一个字段后，所有已读取谱面都会出现对应的直接编辑控件。一次只能批量编辑一个字段。</p>
+    <div class="dev-import-batch-grid" id="devImportBatchOptions"></div>
+    <div class="dev-modal-actions">
+      <button class="btn btn-outline" type="button" id="devImportBatchCancel">取消</button>
+      <button class="btn btn-danger-soft" type="button" id="devImportBatchClear">退出批量编辑</button>
     </div>
   </div>
 </div>

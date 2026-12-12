@@ -42,6 +42,29 @@ function devNullableNumber(value) {
   return Number.isFinite(n) ? n : null;
 }
 
+function devFormatBpm(value) {
+  return String(Number(Number(value).toFixed(2)));
+}
+
+function devNormalizeBpm(value) {
+  if (value === null || value === undefined) return null;
+  const text = String(value).trim().replace(/\s*[~-]\s*/g, '~');
+  if (text === '') return null;
+  const single = text.match(/^(\d+(?:\.\d+)?)$/);
+  if (single) {
+    const n = Number(single[1]);
+    return Number.isFinite(n) && n > 0 ? devFormatBpm(n) : null;
+  }
+  const range = text.match(/^(\d+(?:\.\d+)?)~(\d+(?:\.\d+)?)$/);
+  if (!range) return null;
+  const a = Number(range[1]);
+  const b = Number(range[2]);
+  if (!Number.isFinite(a) || !Number.isFinite(b) || a <= 0 || b <= 0) return null;
+  const min = Math.min(a, b);
+  const max = Math.max(a, b);
+  return min === max ? devFormatBpm(min) : `${devFormatBpm(min)}~${devFormatBpm(max)}`;
+}
+
 function devHasValue(value) {
   return value !== null && value !== undefined && String(value).trim() !== '';
 }
@@ -72,10 +95,10 @@ function devNormalizeSong(song, id) {
     stable: song.stable !== false,
     charter: normalizeSongMeta(song.charter),
     composer: normalizeSongMeta(song.composer),
+    bpm: devNormalizeBpm(song.bpm),
     pending: song.pending === true,
     _devId: id || song._devId || devMakeId('song')
   };
-  out.pending = out.pending && !devSongIsComplete(out);
   return out;
 }
 
@@ -90,7 +113,6 @@ function devNormalizeSegment(seg, id) {
     pending: seg.pending === true,
     _devId: id || seg._devId || devMakeId('seg')
   };
-  out.pending = out.pending && !devSegmentIsComplete(out);
   return out;
 }
 
@@ -228,6 +250,7 @@ function devSongFields(song) {
     stable: song.stable !== false,
     charter: normalizeSongMeta(song.charter),
     composer: normalizeSongMeta(song.composer),
+    bpm: devNormalizeBpm(song.bpm),
     pending: song.pending === true
   };
 }
@@ -260,7 +283,8 @@ function devSongsExactlyEqual(a, b) {
     devNumbersEqual(a.yellowRatio, b.yellowRatio) &&
     (a.stable !== false) === (b.stable !== false) &&
     normalizeSongMeta(a.charter) === normalizeSongMeta(b.charter) &&
-    normalizeSongMeta(a.composer) === normalizeSongMeta(b.composer);
+    normalizeSongMeta(a.composer) === normalizeSongMeta(b.composer) &&
+    devNormalizeBpm(a.bpm) === devNormalizeBpm(b.bpm);
 }
 
 function devSongView() {
@@ -885,6 +909,7 @@ function devFillFormFromItem(type, item) {
     $('devSongChartId').value = item.chartId != null ? item.chartId : '';
     $('devSongCharter').value = normalizeSongMeta(item.charter);
     $('devSongComposer').value = normalizeSongMeta(item.composer);
+    $('devSongBpm').value = item.bpm != null ? item.bpm : '';
     $('devSongRatio').value = item.yellowRatio != null
       ? String(Number((Number(item.yellowRatio) * 100).toFixed(8)))
       : '';
@@ -915,7 +940,8 @@ function devOpenModal(type, editItem = null) {
     ? {
         kind: devModalType,
         source: editItem._devSource,
-        id: editItem._devSource === 'custom' ? editItem._devId : editItem.internalId
+        // 原始数据以 internalId 为键；新增与文件读取条目都使用各自的 _devId。
+        id: editItem._devSource === 'original' ? editItem.internalId : editItem._devId
       }
     : null;
   $('devModalTitle').textContent = `${isEdit ? '修改' : '新增'}${devModalType === 'segments' ? '段位' : '谱面'}`;
@@ -1040,6 +1066,13 @@ function devReadSongForm() {
     return null;
   }
 
+  const bpmRaw = String($('devSongBpm').value || '').trim();
+  const bpm = devNormalizeBpm(bpmRaw);
+  if (bpmRaw !== '' && bpm === null) {
+    devShowError('BPM 格式应为单个数字或“最低~最高”，例如 174 或 130~180。');
+    return null;
+  }
+
   const data = {
     name,
     constant,
@@ -1047,9 +1080,10 @@ function devReadSongForm() {
     yellowRatio: ratio === null ? null : Number((ratio / 100).toFixed(12)),
     stable: devGetSongStable(),
     charter: normalizeSongMeta($('devSongCharter').value),
-    composer: normalizeSongMeta($('devSongComposer').value)
+    composer: normalizeSongMeta($('devSongComposer').value),
+    bpm
   };
-  data.pending = allowPending && !devSongIsComplete(data);
+  data.pending = allowPending;
   return data;
 }
 
@@ -1129,7 +1163,7 @@ function devReadSegmentForm() {
     devShowError('段位数据不完整：至少需要一首单曲的物量大于 0。');
     return null;
   }
-  data.pending = allowPending && !devSegmentIsComplete(data);
+  data.pending = allowPending;
   return data;
 }
 
@@ -1140,7 +1174,7 @@ function devAddSongFromForm() {
   devSaveState();
   devRenderSongs();
   devCloseModal();
-  devToast(data.pending ? '已新增待定谱面，补齐数据后修改即可解除待定' : '已新增谱面，可在预览列表中查看');
+  devToast(data.pending ? '已新增待定谱面，可稍后在修改页面手动关闭待定' : '已新增谱面，可在预览列表中查看');
 }
 
 function devAddSegmentFromForm() {
@@ -1150,13 +1184,38 @@ function devAddSegmentFromForm() {
   devSaveState();
   devRenderSegments();
   devCloseModal();
-  devToast(data.pending ? '已新增待定段位，补齐数据后修改即可解除待定' : '已新增段位，可在预览列表中查看');
+  devToast(data.pending ? '已新增待定段位，可稍后在修改页面手动关闭待定' : '已新增段位，可在预览列表中查看');
 }
 
 function devApplySongEdit() {
   if (!devEditing) return;
   const data = devReadSongForm();
   if (!data) return;
+
+  // 文件读取列表的谱面不在 devState 中，保存回各自的导入记录。
+  if (devEditing.source === 'imported') {
+    if (typeof devImportedSongs === 'undefined' || typeof devFileSaveImported !== 'function') {
+      return devShowError('文件读取列表尚未初始化。');
+    }
+    const item = devImportedSongs.find(song => song._importId === devEditing.id);
+    if (!item) return devShowError('找不到要修改的读取谱面。');
+    Object.assign(item, {
+      name: data.name,
+      constant: data.constant,
+      chartId: data.chartId,
+      yellowRatio: data.yellowRatio,
+      stable: data.stable,
+      charter: data.charter,
+      composer: data.composer,
+      bpm: data.bpm,
+      pending: data.pending
+    });
+    devFileSaveImported();
+    devFileImportRender();
+    devCloseModal();
+    devToast(data.pending ? '读取谱面已保存，仍为待定状态' : '读取谱面已保存');
+    return;
+  }
 
   if (devEditing.source === 'custom') {
     const item = devState.songs.custom.find(s => s._devId === devEditing.id);
@@ -1239,7 +1298,7 @@ function devSongExportText() {
     '// data/data-songs.js',
     `// 谱面数据（共 ${items.length} 条）`,
     '// 由 DFC Rating 开发者选项导出；可直接替换原 data/data-songs.js',
-    '// 格式：[曲名, 定数, Phira编号(null 表示无 ID), drag占比, Stable, 谱师, 曲师]',
+    '// 格式：[曲名, 定数, Phira编号(null 表示无 ID), drag占比, Stable, 谱师, 曲师, BPM]',
     'window.SONG_DATA = ['
   ];
   items.forEach((s, i) => {
@@ -1250,11 +1309,12 @@ function devSongExportText() {
       Number(s.yellowRatio),
       s.stable !== false ? 'true' : 'false',
       JSON.stringify(String(s.charter || '')),
-      JSON.stringify(String(s.composer || ''))
+      JSON.stringify(String(s.composer || '')),
+      s.bpm == null ? 'null' : JSON.stringify(String(s.bpm))
     ].join(', ');
     lines.push(`  [${arr}]${i < items.length - 1 ? ',' : ''}`);
   });
-  lines.push('].map(([name, constant, chartId, yellowRatio, stable, charter, composer]) => ({');
+  lines.push('].map(([name, constant, chartId, yellowRatio, stable, charter, composer, bpm]) => ({');
   lines.push('  name,');
   lines.push('  constant,');
   lines.push('  chartId,');
@@ -1262,6 +1322,7 @@ function devSongExportText() {
   lines.push('  stable: stable !== false,');
   lines.push("  charter: charter == null ? '' : String(charter),");
   lines.push("  composer: composer == null ? '' : String(composer),");
+  lines.push("  bpm: bpm == null || bpm === '' ? null : String(bpm).trim(),");
   lines.push("  internalId: name + '|' + constant + '|' + (chartId || '')");
   lines.push('}));');
   return lines.join('\n') + '\n';
@@ -1523,7 +1584,7 @@ function devParseSongFull(raw, label) {
   }
   if (!devHasValue(raw.constant) && !pending) throw new Error(`${label}缺少定数。`);
 
-  song.pending = pending && !devSongIsComplete(song);
+  song.pending = pending;
   return song;
 }
 
@@ -1706,7 +1767,7 @@ function devParseSegmentFull(raw, label) {
     throw new Error(`${label}四首物量必须完整，且至少一首大于 0。`);
   }
 
-  seg.pending = pending && !devSegmentIsComplete(seg);
+  seg.pending = pending;
   return seg;
 }
 

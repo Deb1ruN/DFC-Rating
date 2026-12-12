@@ -6,8 +6,7 @@
 //   段位：seg:<规范化段位名>|<规范化谱师>|<难度>
 // 键名刻意不包含 Phira ID，因此谱面上架/下架不会丢失附加数据。
 // 以后新增字段时，直接给条目增加属性，并在 fields 中登记即可。
-window.EXTRA_DATA =
-{
+window.EXTRA_DATA = {
   "version": 1,
   "fields": {
     "recommendation": {
@@ -26,12 +25,12 @@ window.EXTRA_DATA =
           "label": "叠"
         },
         {
-          "id": "Speed-only",
-          "label": "乱"
-        },
-        {
           "id": "Slide-only",
           "label": "技"
+        },
+        {
+          "id": "Speed-only",
+          "label": "乱"
         },
         {
           "id": "Stamina-only",
@@ -94,10 +93,6 @@ window.EXTRA_DATA =
           "label": "入门"
         },
         {
-          "id": "Segments",
-          "label": "段位"
-        },
-        {
           "id": "Coordinate",
           "label": "协调"
         },
@@ -112,6 +107,10 @@ window.EXTRA_DATA =
         {
           "id": "Speedbrust",
           "label": "手速"
+        },
+        {
+          "id": "Segments",
+          "label": "段位"
         }
       ]
     }
@@ -287,7 +286,7 @@ window.EXTRA_DATA =
       ]
     },
     "song:hello (bpm) 2025|17.6767": {
-      "recommendation": 2,
+      "recommendation": 1,
       "tags": []
     },
     "song:triumphal return|17.6": {
@@ -555,7 +554,8 @@ window.EXTRA_DATA =
         "Long",
         "Moving",
         "Explosion",
-        "Reading"
+        "Reading",
+        "Speedbrust"
       ]
     },
     "song:desultory signals|16.5": {
@@ -579,7 +579,8 @@ window.EXTRA_DATA =
         "Simple-only",
         "Endurance",
         "Moving",
-        "Explosion"
+        "Explosion",
+        "Speedbrust"
       ]
     },
     "song:megalovania (camellia remix)|16.5": {
@@ -609,7 +610,8 @@ window.EXTRA_DATA =
         "Long",
         "Moving",
         "Explosion",
-        "Reading"
+        "Reading",
+        "Coordinate"
       ]
     },
     "song:villain virus|16.5": {
@@ -788,8 +790,18 @@ window.EXTRA_DATA =
       ]
     },
     "song:gray heaven|16.1": {
-      "recommendation": 5,
-      "tags": []
+      "recommendation": 3,
+      "tags": [
+        "Simple",
+        "Slide",
+        "Stamina",
+        "Hold-many",
+        "mixed",
+        "Long",
+        "Moving",
+        "Explosion",
+        "Reading"
+      ]
     },
     "song:魔理沙に大変な役でハコにされました|16.1": {
       "recommendation": 0,
@@ -797,15 +809,28 @@ window.EXTRA_DATA =
     },
     "song:essence|16": {
       "recommendation": 2,
-      "tags": []
+      "tags": [
+        "Slide",
+        "Stamina",
+        "Hold-many",
+        "Endurance",
+        "Long",
+        "Reading"
+      ]
     },
     "song:i(1.225x)|16": {
       "recommendation": 0,
       "tags": []
     },
     "song:ludicrous speed 1|16": {
-      "recommendation": 0,
-      "tags": []
+      "recommendation": 3,
+      "tags": [
+        "Simple-only",
+        "Endurance",
+        "Moving",
+        "Coordinate",
+        "Hand-leap"
+      ]
     },
     "song:邪華|16": {
       "recommendation": 2,
@@ -828,8 +853,13 @@ window.EXTRA_DATA =
       "tags": []
     },
     "song:gregorius | symphony|15.8": {
-      "recommendation": 0,
-      "tags": []
+      "recommendation": 2,
+      "tags": [
+        "Simple-only",
+        "Hold-many",
+        "Endurance",
+        "Long"
+      ]
     },
     "song:idol (imaginary reality remix)|15.8": {
       "recommendation": 0,
@@ -849,19 +879,37 @@ window.EXTRA_DATA =
     },
     "song:pedal to the metal|15.6": {
       "recommendation": 4,
-      "tags": []
+      "tags": [
+        "Stamina-only",
+        "Start",
+        "Speedbrust"
+      ]
     },
     "song:volcanic|15.6": {
       "recommendation": 4,
-      "tags": []
+      "tags": [
+        "Simple-only",
+        "Endurance",
+        "Moving",
+        "Start"
+      ]
     },
     "song:everyday|15.5": {
-      "recommendation": 0,
-      "tags": []
+      "recommendation": 2,
+      "tags": [
+        "Simple",
+        "Stamina",
+        "Reading"
+      ]
     },
     "song:wander of thought|15.5": {
       "recommendation": 2,
-      "tags": []
+      "tags": [
+        "Speed-only",
+        "Moving",
+        "Reading",
+        "Start"
+      ]
     },
     "song:ピアノ練習曲第13番“幻惑’|15.5": {
       "recommendation": 0,
@@ -877,7 +925,13 @@ window.EXTRA_DATA =
     },
     "song:化けの花|15.4": {
       "recommendation": 1,
-      "tags": []
+      "tags": [
+        "Slide-only",
+        "mixed",
+        "Moving",
+        "Explosion",
+        "Reading"
+      ]
     },
     "song:axel f(take it to thhe floor)|15.3": {
       "recommendation": 2,
@@ -885,7 +939,13 @@ window.EXTRA_DATA =
     },
     "song:what's up? pop!|15.3": {
       "recommendation": 4,
-      "tags": []
+      "tags": [
+        "Stamina-only",
+        "Endurance",
+        "mixed",
+        "Moving",
+        "Explosion"
+      ]
     },
     "song:コミュ着火fire!|15.3": {
       "recommendation": 0,
@@ -893,7 +953,15 @@ window.EXTRA_DATA =
     },
     "song:octagram ~第888次魔界大戰~|15.2": {
       "recommendation": 4,
-      "tags": []
+      "tags": [
+        "Speed",
+        "Stamina",
+        "Hold-many",
+        "Endurance",
+        "mixed",
+        "Moving",
+        "Explosion"
+      ]
     },
     "song:passionfruit pantheon(apotheosis mix)|15.2": {
       "recommendation": 1,
@@ -913,7 +981,11 @@ window.EXTRA_DATA =
     },
     "song:great fury of heaven|15": {
       "recommendation": 2,
-      "tags": []
+      "tags": [
+        "Slide-only",
+        "Moving",
+        "Reading"
+      ]
     },
     "song:b4ck 2 the 50urce|15": {
       "recommendation": 0,
@@ -921,10 +993,25 @@ window.EXTRA_DATA =
     },
     "song:c.s.q.n.|15": {
       "recommendation": 5,
-      "tags": []
+      "tags": [
+        "Simple-only",
+        "Start"
+      ]
     },
     "song:哀煉獄歌|14.9": {
       "recommendation": 4,
+      "tags": [
+        "Speed",
+        "Stamina",
+        "Hold-many",
+        "Endurance",
+        "Long",
+        "Moving",
+        "Reading"
+      ]
+    },
+    "song:disorder|14.8": {
+      "recommendation": 0,
       "tags": []
     },
     "song:angel dust|14.8": {
@@ -940,8 +1027,16 @@ window.EXTRA_DATA =
       "tags": []
     },
     "song:墜光の都市より|14.8": {
-      "recommendation": 0,
-      "tags": []
+      "recommendation": 3,
+      "tags": [
+        "Slide",
+        "Speed",
+        "Stamina",
+        "Endurance",
+        "Long",
+        "Moving",
+        "Reading"
+      ]
     },
     "song:crimson fighter|14.7": {
       "recommendation": 2,
@@ -949,7 +1044,11 @@ window.EXTRA_DATA =
     },
     "song:sky is the limit|14.7": {
       "recommendation": 2,
-      "tags": []
+      "tags": [
+        "Simple-only",
+        "Endurance",
+        "Moving"
+      ]
     },
     "song:unleashed world|14.7": {
       "recommendation": 0,
@@ -959,17 +1058,31 @@ window.EXTRA_DATA =
       "recommendation": 2,
       "tags": []
     },
+    "song:invisible frenzy|14.6": {
+      "recommendation": 0,
+      "tags": []
+    },
     "song:amnéhilesie|14.6": {
       "recommendation": 2,
       "tags": []
     },
     "song:aquaris 1.3x|14.6": {
-      "recommendation": 0,
-      "tags": []
+      "recommendation": 3,
+      "tags": [
+        "Simple-only",
+        "Endurance",
+        "Explosion"
+      ]
     },
     "song:electric butterfly|14.6": {
       "recommendation": 1,
-      "tags": []
+      "tags": [
+        "Simple-only",
+        "Endurance",
+        "Moving",
+        "Explosion",
+        "Reading"
+      ]
     },
     "song:everlasting eternity|14.6": {
       "recommendation": 1,
@@ -980,20 +1093,43 @@ window.EXTRA_DATA =
       "tags": []
     },
     "song:taixoon|14.6": {
-      "recommendation": 0,
-      "tags": []
+      "recommendation": 3,
+      "tags": [
+        "Slide",
+        "Speed",
+        "Stamina",
+        "Moving",
+        "Reading"
+      ]
     },
     "song:towards the 300|14.6": {
       "recommendation": 4,
-      "tags": []
+      "tags": [
+        "Speed-only",
+        "Endurance",
+        "Explosion",
+        "Reading"
+      ]
     },
     "song:forgotten(1.13x)|14.5": {
-      "recommendation": 4,
-      "tags": []
+      "recommendation": 2,
+      "tags": [
+        "Simple",
+        "Slide",
+        "Endurance",
+        "Explosion",
+        "Reading",
+        "Speed-slide"
+      ]
     },
     "song:gravitational revert|14.5": {
       "recommendation": 4,
-      "tags": []
+      "tags": [
+        "Stamina-only",
+        "Endurance",
+        "Moving",
+        "Start"
+      ]
     },
     "song:lapis|14.5": {
       "recommendation": 4,
@@ -1008,11 +1144,24 @@ window.EXTRA_DATA =
       "tags": []
     },
     "song:stellaria|14.5": {
-      "recommendation": 2,
-      "tags": []
+      "recommendation": 1,
+      "tags": [
+        "Stamina-only",
+        "Moving",
+        "Reading",
+        "Coordinate"
+      ]
     },
     "song:青春のアーカイブ|14.5": {
       "recommendation": 4,
+      "tags": [
+        "Stamina-only",
+        "Endurance",
+        "Moving"
+      ]
+    },
+    "song:too much loli(cut)|14.4": {
+      "recommendation": 0,
       "tags": []
     },
     "song:celestial axes|14.4": {
@@ -1025,7 +1174,11 @@ window.EXTRA_DATA =
     },
     "song:shiawase(vip)|14.4": {
       "recommendation": 4,
-      "tags": []
+      "tags": [
+        "Speed-only",
+        "Start",
+        "Speedbrust"
+      ]
     },
     "song:sphalerite|14.4": {
       "recommendation": 0,
@@ -1065,7 +1218,11 @@ window.EXTRA_DATA =
     },
     "song:animation warrior theme|14.2": {
       "recommendation": 2,
-      "tags": []
+      "tags": [
+        "Slide-only",
+        "Reading",
+        "Speed-slide"
+      ]
     },
     "song:life garden|14.2": {
       "recommendation": 5,
@@ -1104,8 +1261,12 @@ window.EXTRA_DATA =
       "tags": []
     },
     "song:that girl|14": {
-      "recommendation": 0,
-      "tags": []
+      "recommendation": 3,
+      "tags": [
+        "Speed",
+        "Moving",
+        "Explosion"
+      ]
     },
     "song:1konos|14": {
       "recommendation": 0,
@@ -1113,15 +1274,32 @@ window.EXTRA_DATA =
     },
     "song:far in the blue sky...|13.9": {
       "recommendation": 2,
-      "tags": []
+      "tags": [
+        "Simple-only",
+        "Endurance",
+        "Moving"
+      ]
     },
     "song:chronostasis|13.9": {
       "recommendation": 4,
+      "tags": [
+        "Speed",
+        "Stamina",
+        "Explosion"
+      ]
+    },
+    "song:love is war|13.8": {
+      "recommendation": 0,
       "tags": []
     },
     "song:get dat|13.8": {
       "recommendation": 4,
-      "tags": []
+      "tags": [
+        "Speed-only",
+        "Explosion",
+        "Start",
+        "Speedbrust"
+      ]
     },
     "song:kegare naki bara juuji|13.8": {
       "recommendation": 0,
@@ -1137,15 +1315,41 @@ window.EXTRA_DATA =
     },
     "song:stεganography|13.8": {
       "recommendation": 5,
+      "tags": [
+        "Speed",
+        "Stamina",
+        "Hold-many",
+        "mixed",
+        "Long",
+        "Moving",
+        "Explosion",
+        "Reading",
+        "Effect",
+        "Coordinate"
+      ]
+    },
+    "song:a10a|13.7": {
+      "recommendation": 0,
+      "tags": []
+    },
+    "song:avantgarde|13.7": {
+      "recommendation": 0,
       "tags": []
     },
     "song:apoplexy|13.7": {
       "recommendation": 4,
-      "tags": []
+      "tags": [
+        "Simple-only",
+        "Endurance"
+      ]
     },
     "song:archidoxen|13.7": {
-      "recommendation": 0,
-      "tags": []
+      "recommendation": 3,
+      "tags": [
+        "Simple-only",
+        "Explosion",
+        "Start"
+      ]
     },
     "song:a truth seeker - communication with utopia will be lost-|13.7": {
       "recommendation": 0,
@@ -1157,7 +1361,11 @@ window.EXTRA_DATA =
     },
     "song:end time|13.7": {
       "recommendation": 0,
-      "tags": []
+      "tags": [
+        "Simple",
+        "Start",
+        "Speedbrust"
+      ]
     },
     "song:gratia|13.7": {
       "recommendation": 0,
@@ -1165,11 +1373,20 @@ window.EXTRA_DATA =
     },
     "song:he he he|13.7": {
       "recommendation": 2,
-      "tags": []
+      "tags": [
+        "Speed-only",
+        "Moving",
+        "Reading"
+      ]
     },
     "song:mario paint(0.84x)|13.7": {
       "recommendation": 1,
-      "tags": []
+      "tags": [
+        "Speed-only",
+        "Endurance",
+        "Moving",
+        "Coordinate"
+      ]
     },
     "song:ひつぎとふたご(1.21x)|13.7": {
       "recommendation": 0,
@@ -1197,9 +1414,24 @@ window.EXTRA_DATA =
     },
     "song:world's first 16k base rolling clear|13.6": {
       "recommendation": 2,
-      "tags": []
+      "tags": [
+        "Speed-only",
+        "Hold-many",
+        "Moving",
+        "Explosion",
+        "Start",
+        "Speedbrust"
+      ]
     },
     "song:ωωparts|13.6": {
+      "recommendation": 0,
+      "tags": []
+    },
+    "song:astral quantization|13.5": {
+      "recommendation": 0,
+      "tags": []
+    },
+    "song:galaxy collapse|13.5": {
       "recommendation": 0,
       "tags": []
     },
@@ -1225,7 +1457,11 @@ window.EXTRA_DATA =
     },
     "song:the world of periwinkle|13.5": {
       "recommendation": 5,
-      "tags": []
+      "tags": [
+        "Simple",
+        "Stamina",
+        "Speedbrust"
+      ]
     },
     "song:zenithalize|13.5": {
       "recommendation": 0,
@@ -1235,9 +1471,16 @@ window.EXTRA_DATA =
       "recommendation": 0,
       "tags": []
     },
+    "song:cx-ronos|13.4": {
+      "recommendation": 0,
+      "tags": []
+    },
     "song:aeroxea|13.4": {
       "recommendation": 3,
-      "tags": []
+      "tags": [
+        "Simple-only",
+        "Speedbrust"
+      ]
     },
     "song:angel of darkness|13.4": {
       "recommendation": 0,
@@ -1281,7 +1524,17 @@ window.EXTRA_DATA =
     },
     "song:king atlantis|13.3": {
       "recommendation": 5,
-      "tags": []
+      "tags": [
+        "Slide",
+        "Stamina",
+        "Hold",
+        "Endurance",
+        "mixed",
+        "Long",
+        "Explosion",
+        "Coordinate",
+        "Speedbrust"
+      ]
     },
     "song:lazurite|13.3": {
       "recommendation": 4,
@@ -1289,7 +1542,13 @@ window.EXTRA_DATA =
     },
     "song:metro|13.3": {
       "recommendation": 3,
-      "tags": []
+      "tags": [
+        "Simple",
+        "Slide",
+        "Endurance",
+        "Moving",
+        "Speedbrust"
+      ]
     },
     "song:opia|13.3": {
       "recommendation": 0,
@@ -1300,6 +1559,16 @@ window.EXTRA_DATA =
       "tags": []
     },
     "song:tokyo takedown|13.3": {
+      "recommendation": 4,
+      "tags": [
+        "Slide-only",
+        "Explosion",
+        "Reading",
+        "Start",
+        "Speed-slide"
+      ]
+    },
+    "song:steve's lava chicken (camellia remix)|13.2": {
       "recommendation": 0,
       "tags": []
     },
@@ -1309,6 +1578,10 @@ window.EXTRA_DATA =
     },
     "song:oracle|13.2": {
       "recommendation": 4,
+      "tags": []
+    },
+    "song:プラズマ・プラス・プラチナ!|13.1": {
+      "recommendation": 0,
       "tags": []
     },
     "song:code name : gamma|13.1": {
@@ -1341,22 +1614,49 @@ window.EXTRA_DATA =
     },
     "song:chain of gravity|13": {
       "recommendation": 4,
-      "tags": []
+      "tags": [
+        "Simple-only",
+        "Endurance",
+        "Moving",
+        "Start"
+      ]
     },
     "song:edison(1.15*)|13": {
       "recommendation": 4,
-      "tags": []
+      "tags": [
+        "Simple-only",
+        "Endurance",
+        "Moving",
+        "Explosion"
+      ]
     },
     "song:isolation|13": {
       "recommendation": 4,
-      "tags": []
+      "tags": [
+        "Stamina-only",
+        "Endurance",
+        "Start"
+      ]
     },
     "song:re:end of a dream|13": {
       "recommendation": 4,
-      "tags": []
+      "tags": [
+        "Stamina-only",
+        "Explosion",
+        "Start",
+        "Speedbrust"
+      ]
     },
     "song:folern|12.91": {
       "recommendation": 1,
+      "tags": []
+    },
+    "song:liberation|12.9": {
+      "recommendation": 0,
+      "tags": []
+    },
+    "song:knight rider|12.9": {
+      "recommendation": 0,
       "tags": []
     },
     "song:dextroy|12.9": {
@@ -1393,7 +1693,12 @@ window.EXTRA_DATA =
     },
     "song:就是哪吒|12.8": {
       "recommendation": 2,
-      "tags": []
+      "tags": [
+        "Simple",
+        "Slide",
+        "Reading",
+        "Speed-slide"
+      ]
     },
     "song:grin(1.1x)|12.7": {
       "recommendation": 4,
@@ -1424,8 +1729,15 @@ window.EXTRA_DATA =
       "tags": []
     },
     "song:sound chimera|12.6": {
-      "recommendation": 2,
-      "tags": []
+      "recommendation": 1,
+      "tags": [
+        "Slide",
+        "Stamina",
+        "Hold-many",
+        "Reading",
+        "Effect",
+        "Coordinate"
+      ]
     },
     "song:vvelcome!!|12.6": {
       "recommendation": 4,
@@ -1445,7 +1757,14 @@ window.EXTRA_DATA =
     },
     "song:gray snow|12.5": {
       "recommendation": 4,
-      "tags": []
+      "tags": [
+        "Simple-only",
+        "Endurance",
+        "Long",
+        "Moving",
+        "Start",
+        "Hand-leap"
+      ]
     },
     "song:antineutrino witchcraft(0.8x)|12.5": {
       "recommendation": 4,
@@ -1481,6 +1800,17 @@ window.EXTRA_DATA =
     },
     "song:towards the 300|12.4": {
       "recommendation": 5,
+      "tags": [
+        "Simple",
+        "Slide",
+        "Hold-many",
+        "Endurance",
+        "Start",
+        "Speedbrust"
+      ]
+    },
+    "song:joker|12.3": {
+      "recommendation": 0,
       "tags": []
     },
     "song:black mind|12.3": {
@@ -1497,7 +1827,11 @@ window.EXTRA_DATA =
     },
     "song:lachryma《re:queen'm》|12.3": {
       "recommendation": 1,
-      "tags": []
+      "tags": [
+        "Speed-only",
+        "Moving",
+        "Reading"
+      ]
     },
     "song:zinnober|12.3": {
       "recommendation": 0,
@@ -1555,6 +1889,10 @@ window.EXTRA_DATA =
       "recommendation": 0,
       "tags": []
     },
+    "song:星が降らない街|12": {
+      "recommendation": 0,
+      "tags": []
+    },
     "song:sendan life|12": {
       "recommendation": 4,
       "tags": []
@@ -1593,6 +1931,27 @@ window.EXTRA_DATA =
     },
     "song:thermodynamix|11.8": {
       "recommendation": 5,
+      "tags": [
+        "Simple",
+        "Slide",
+        "Endurance",
+        "Moving",
+        "Reading",
+        "Start",
+        "Hand-leap",
+        "Speed-slide"
+      ]
+    },
+    "song:truduntmundus|11.7": {
+      "recommendation": 0,
+      "tags": []
+    },
+    "song:τεμπεστ|11.7": {
+      "recommendation": 0,
+      "tags": []
+    },
+    "song:绯红帝国|11.7": {
+      "recommendation": 0,
       "tags": []
     },
     "song:bring me back|11.7": {
@@ -1605,7 +1964,13 @@ window.EXTRA_DATA =
     },
     "song:echoes of memoria|11.7": {
       "recommendation": 5,
-      "tags": []
+      "tags": [
+        "Hold-many",
+        "Endurance",
+        "Long",
+        "Explosion",
+        "Start"
+      ]
     },
     "song:grin|11.7": {
       "recommendation": 5,
@@ -1613,6 +1978,14 @@ window.EXTRA_DATA =
     },
     "song:kingworld|11.7": {
       "recommendation": 2,
+      "tags": []
+    },
+    "song:サクラヨゾラ|11.6": {
+      "recommendation": 0,
+      "tags": []
+    },
+    "song:antikythera|11.6": {
+      "recommendation": 0,
       "tags": []
     },
     "song:dantalion|11.6": {
@@ -1641,11 +2014,20 @@ window.EXTRA_DATA =
     },
     "song:little rabbit and deliverance|11.5": {
       "recommendation": 4,
-      "tags": []
+      "tags": [
+        "Hold-many",
+        "mixed",
+        "Explosion",
+        "Start"
+      ]
     },
     "song:sinkhole|11.5": {
-      "recommendation": 0,
-      "tags": []
+      "recommendation": 3,
+      "tags": [
+        "Speed-only",
+        "Endurance",
+        "Moving"
+      ]
     },
     "song:tearjerker|11.5": {
       "recommendation": 0,
@@ -1653,7 +2035,11 @@ window.EXTRA_DATA =
     },
     "song:twinkle winter|11.5": {
       "recommendation": 5,
-      "tags": []
+      "tags": [
+        "Stamina-only",
+        "Reading",
+        "Start"
+      ]
     },
     "song:whoa zone(1.1x)|11.5": {
       "recommendation": 2,
@@ -1663,9 +2049,19 @@ window.EXTRA_DATA =
       "recommendation": 2,
       "tags": []
     },
+    "song:galaxia|11.4": {
+      "recommendation": 0,
+      "tags": []
+    },
     "song:challenger|11.4": {
       "recommendation": 4,
-      "tags": []
+      "tags": [
+        "Simple-only",
+        "Endurance",
+        "Moving",
+        "Start",
+        "Speedbrust"
+      ]
     },
     "song:class memories|11.4": {
       "recommendation": 0,
@@ -1685,11 +2081,32 @@ window.EXTRA_DATA =
     },
     "song:scorpion dance|11.4": {
       "recommendation": 4,
-      "tags": []
+      "tags": [
+        "Simple-only",
+        "Endurance",
+        "Start"
+      ]
     },
     "song:星の器~star of andromeda|11.4": {
       "recommendation": 2,
       "tags": []
+    },
+    "song:アサガオ|11.3": {
+      "recommendation": 0,
+      "tags": []
+    },
+    "song:hayabusa|11.3": {
+      "recommendation": 0,
+      "tags": []
+    },
+    "song:soul fire lit|11.3": {
+      "recommendation": 3,
+      "tags": [
+        "Slide-only",
+        "Moving",
+        "Reading",
+        "Hand-leap"
+      ]
     },
     "song:air's gravity|11.3": {
       "recommendation": 0,
@@ -1717,7 +2134,11 @@ window.EXTRA_DATA =
     },
     "song:mantarave|11.3": {
       "recommendation": 4,
-      "tags": []
+      "tags": [
+        "Simple-only",
+        "Endurance",
+        "Start"
+      ]
     },
     "song:silence is golden, speech is golden|11.3": {
       "recommendation": 0,
@@ -1789,7 +2210,10 @@ window.EXTRA_DATA =
     },
     "song:sakazuki|11": {
       "recommendation": 5,
-      "tags": []
+      "tags": [
+        "Simple-only",
+        "Effect"
+      ]
     },
     "song:#1f1e33(0.9x)|11": {
       "recommendation": 0,
@@ -1799,7 +2223,15 @@ window.EXTRA_DATA =
       "recommendation": 0,
       "tags": []
     },
+    "song:零れずの願いゴト|10.9": {
+      "recommendation": 0,
+      "tags": []
+    },
     "song:judge up↑ down↓|10.9": {
+      "recommendation": 0,
+      "tags": []
+    },
+    "song:daisy|10.8": {
       "recommendation": 0,
       "tags": []
     },
@@ -1808,6 +2240,10 @@ window.EXTRA_DATA =
       "tags": []
     },
     "song:えれくとりっく・えんじえう|10.8": {
+      "recommendation": 0,
+      "tags": []
+    },
+    "song:flower rocket(cut)|10.7": {
       "recommendation": 0,
       "tags": []
     },
@@ -1832,8 +2268,14 @@ window.EXTRA_DATA =
       "tags": []
     },
     "song:totally tits|10.7": {
-      "recommendation": 0,
-      "tags": []
+      "recommendation": 3,
+      "tags": [
+        "Simple",
+        "Slide",
+        "Endurance",
+        "Start",
+        "Speed-slide"
+      ]
     },
     "song:v:vallenstein|10.7": {
       "recommendation": 0,
@@ -1893,9 +2335,20 @@ window.EXTRA_DATA =
     },
     "song:black out|10.4": {
       "recommendation": 4,
-      "tags": []
+      "tags": [
+        "Simple-only",
+        "Start"
+      ]
     },
     "song:smiling-swinging!!|10.4": {
+      "recommendation": 0,
+      "tags": []
+    },
+    "song:恋ひ恋ふ縁|10.3": {
+      "recommendation": 0,
+      "tags": []
+    },
+    "song:キャットラビング|10.3": {
       "recommendation": 0,
       "tags": []
     },
@@ -1951,6 +2404,14 @@ window.EXTRA_DATA =
       "recommendation": 2,
       "tags": []
     },
+    "song:somniomancer [null set]|9.9": {
+      "recommendation": 0,
+      "tags": []
+    },
+    "song:future base (assertive hardcore bootleg) (cut)|9.8": {
+      "recommendation": 0,
+      "tags": []
+    },
     "song:crazy|9.8": {
       "recommendation": 0,
       "tags": []
@@ -1983,8 +2444,16 @@ window.EXTRA_DATA =
       "recommendation": 5,
       "tags": []
     },
+    "song:g e n g a o z o|9.6": {
+      "recommendation": 0,
+      "tags": []
+    },
     "song:cross the finish line|9.6": {
       "recommendation": 2,
+      "tags": []
+    },
+    "song:moments|9.5": {
+      "recommendation": 0,
       "tags": []
     },
     "song:bpm = bpm + 1(extra+)|9.5": {
@@ -2011,12 +2480,24 @@ window.EXTRA_DATA =
       "recommendation": 4,
       "tags": []
     },
+    "song:whirlwind|9.2": {
+      "recommendation": 0,
+      "tags": []
+    },
+    "song:life is piano|9.2": {
+      "recommendation": 0,
+      "tags": []
+    },
     "song:nemesis|9.2": {
       "recommendation": 0,
       "tags": []
     },
     "song:裏表ラバーズ|9.2": {
       "recommendation": 4,
+      "tags": []
+    },
+    "song:チョコレイト・ディスコ|9.1": {
+      "recommendation": 0,
       "tags": []
     },
     "song:3rd avenue|9.1": {
@@ -2053,6 +2534,10 @@ window.EXTRA_DATA =
     },
     "song:snow veil-少女と兽の森-|8.7": {
       "recommendation": 5,
+      "tags": []
+    },
+    "song:keep out|8.6": {
+      "recommendation": 0,
       "tags": []
     },
     "song:エータ・ベータ・イータ|8.6": {
@@ -2095,6 +2580,14 @@ window.EXTRA_DATA =
       "recommendation": 0,
       "tags": []
     },
+    "song:sinus|8.4": {
+      "recommendation": 0,
+      "tags": []
+    },
+    "song:星座早見表|8.4": {
+      "recommendation": 0,
+      "tags": []
+    },
     "song:disperagioia|8.3": {
       "recommendation": 0,
       "tags": []
@@ -2103,12 +2596,28 @@ window.EXTRA_DATA =
       "recommendation": 0,
       "tags": []
     },
+    "song:rocket lanterns|8": {
+      "recommendation": 0,
+      "tags": []
+    },
     "song:limen|8": {
       "recommendation": 4,
-      "tags": []
+      "tags": [
+        "Slide-only",
+        "Reading",
+        "Speed-slide"
+      ]
     },
     "song:lost civilization|8": {
       "recommendation": 2,
+      "tags": []
+    },
+    "song:白金ディスコ|7.9": {
+      "recommendation": 0,
+      "tags": []
+    },
+    "song:euthanasia|7.9": {
+      "recommendation": 0,
       "tags": []
     },
     "song:croatian rhapsody|7.9": {
@@ -2123,6 +2632,14 @@ window.EXTRA_DATA =
       "recommendation": 0,
       "tags": []
     },
+    "song:神聖大樹|7.7": {
+      "recommendation": 0,
+      "tags": []
+    },
+    "song:rose quartz|7.7": {
+      "recommendation": 0,
+      "tags": []
+    },
     "song:viyella's tears|7.7": {
       "recommendation": 0,
       "tags": []
@@ -2133,7 +2650,10 @@ window.EXTRA_DATA =
     },
     "song:black out|7.5": {
       "recommendation": 5,
-      "tags": []
+      "tags": [
+        "Stamina-only",
+        "Start"
+      ]
     },
     "song:contrapasso -paradiso-|7.5": {
       "recommendation": 0,
@@ -2236,26 +2756,84 @@ window.EXTRA_DATA =
       "tags": []
     },
     "song:epliogue|5.9": {
+      "recommendation": 5,
+      "tags": [
+        "Slide-only",
+        "Long",
+        "Hand-leap",
+        "Speed-slide"
+      ]
+    },
+    "song:purity|5.8": {
+      "recommendation": 0,
+      "tags": []
+    },
+    "song:ascent(cut)|5.6": {
+      "recommendation": 0,
+      "tags": []
+    },
+    "song:妄想感傷代償連盟|5.5": {
       "recommendation": 0,
       "tags": []
     },
     "song:fragrance|5.5": {
       "recommendation": 4,
+      "tags": [
+        "Start"
+      ]
+    },
+    "song:あわ|5.4": {
+      "recommendation": 0,
+      "tags": []
+    },
+    "song:月|5.3": {
+      "recommendation": 0,
+      "tags": []
+    },
+    "song:キャットラビング(1.07x)|4.9": {
+      "recommendation": 0,
       "tags": []
     },
     "song:life|4.8": {
       "recommendation": 3,
+      "tags": [
+        "Stamina",
+        "Hold-many",
+        "Reading",
+        "Start"
+      ]
+    },
+    "song:the mountain eater|4.5": {
+      "recommendation": 0,
       "tags": []
     },
     "song:class memories|4.5": {
       "recommendation": 5,
-      "tags": []
+      "tags": [
+        "Speed",
+        "Endurance",
+        "Reading",
+        "Start"
+      ]
     },
     "song:再生|4.5": {
       "recommendation": 5,
+      "tags": [
+        "Slide-only",
+        "Reading",
+        "Start",
+        "Speed-slide"
+      ]
+    },
+    "song:マンハッタン|4.2": {
+      "recommendation": 0,
       "tags": []
     },
     "song:bunny extinction(ez)|4": {
+      "recommendation": 0,
+      "tags": []
+    },
+    "song:world.execute(me);|3": {
       "recommendation": 0,
       "tags": []
     },
@@ -2265,7 +2843,9 @@ window.EXTRA_DATA =
     },
     "song:after pandora|1": {
       "recommendation": 4,
-      "tags": []
+      "tags": [
+        "Start"
+      ]
     }
   },
   "segments": {

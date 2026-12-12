@@ -453,6 +453,9 @@ function renderSegmentPreviewItem(seg) {
   const difficulty = segmentDifficultyValue(seg);
   const difficultyDisplay = difficulty !== null ? difficulty : '—';
   const constColor = difficulty !== null ? getConstColor(difficulty) : '#94a3b8';
+  const constStyle = getConstBadgeStyle(difficulty);
+  const difficultyBadge = `<span class="preview-const-badge" style="background:${constStyle.bg};color:${constStyle.color};">${difficultyDisplay}</span>`;
+  const chartIdText = seg.chartId != null ? seg.chartId : '—';
   const segmentRating = getSegmentRating(seg);
   const ratingDisplay = segmentRating !== null ? segmentRating.toFixed(2) : '—';
 
@@ -461,7 +464,7 @@ function renderSegmentPreviewItem(seg) {
       ${artBoxHtml(seg.chartId || '', seg.coverKey || '')}
       <div class="preview-info">
         <div class="preview-name" title="${escapeHtml(seg.name)}">${escapeHtml(seg.name)}</div>
-        <div class="preview-meta">${recommendationBadgeHtml(seg, true)}<span class="preview-meta-text">难度 ${difficultyDisplay} · Phira ID ${seg.chartId != null ? seg.chartId : '—'}</span></div>
+        <div class="preview-meta">${recommendationBadgeHtml(seg, true)}${difficultyBadge}<span class="preview-id">ID${chartIdText}</span></div>
         <div class="preview-tags">${previewTagsHtml(getExtraTags(seg, true), true)}</div>
       </div>
       <div class="preview-right">
@@ -482,8 +485,11 @@ function renderPreviewItem(data, rank, type) {
     ? (SONG_DATA[songIndex].coverKey || '')
     : (data.coverKey || '');
   const constColor = getConstColor(constant);
+  const constStyle = getConstBadgeStyle(constant);
+  const constBadge = `<span class="preview-const-badge" style="background:${constStyle.bg};color:${constStyle.color};">${constant}</span>`;
+  const chartIdText = chartId || '—';
   const stableBadge = data.stable === false
-    ? ' <span class="preview-stable-badge">非Stable</span>'
+    ? '<span class="preview-stable-badge">非Stable</span>'
     : '';
 
   if (type === 'untouched') {
@@ -492,7 +498,7 @@ function renderPreviewItem(data, rank, type) {
         ${artBoxHtml(chartId, coverKey)}
         <div class="preview-info">
           <div class="preview-name" title="${escapeHtml(name)}">${rankPrefix}${escapeHtml(name)}</div>
-          <div class="preview-meta">${recommendationBadgeHtml(data, false)}<span class="preview-meta-text">定数 ${constant} · Chart ID ${chartId || '—'}${stableBadge}</span></div>
+          <div class="preview-meta">${recommendationBadgeHtml(data, false)}${constBadge}<span class="preview-id">ID${chartIdText}</span>${stableBadge}</div>
           <div class="preview-tags">${previewTagsHtml(getExtraTags(data, false), false)}</div>
         </div>
         <div class="preview-right"><div class="preview-untouched">未游玩</div></div>
@@ -510,7 +516,7 @@ function renderPreviewItem(data, rank, type) {
       ${artBoxHtml(chartId, coverKey)}
       <div class="preview-info">
         <div class="preview-name" title="${escapeHtml(name)}">${rankPrefix}${escapeHtml(name)}</div>
-        <div class="preview-meta">${recommendationBadgeHtml(data, false)}<span class="preview-meta-text">定数 ${constant} · Chart ID ${chartId || '—'}${stableBadge}</span></div>
+        <div class="preview-meta">${recommendationBadgeHtml(data, false)}${constBadge}<span class="preview-id">ID${chartIdText}</span>${stableBadge}</div>
         <div class="preview-tags">${previewTagsHtml(getExtraTags(data, false), false)}</div>
       </div>
       <div class="preview-right">
@@ -733,6 +739,11 @@ function renderDetailPage(item, isSegment) {
   }
 
   detailStatsTitle.textContent = isSeg ? '📊 段位数据' : '📊 谱面数据';
+  if (detailBpmRow) detailBpmRow.style.display = isSeg ? 'none' : 'flex';
+  if (detailBpm) {
+    const bpmText = song.bpm === null || song.bpm === undefined ? '' : String(song.bpm).trim();
+    detailBpm.textContent = !isSeg && bpmText ? bpmText : '—';
+  }
   const segNotesComplete = isSeg && isValidSegmentNotes(song.notes);
   detailExportBtn.style.display = (!isSeg || segNotesComplete) ? 'inline-flex' : 'none';
 
@@ -919,10 +930,27 @@ function getDetailItemAcc(item) {
   return (isNaN(n) || n < 0 || n > 100) ? null : n;
 }
 
+function updateDetailAccSummary(item, acc) {
+  if (!detailAccOriginal || !detailAccStacc) return;
+  if (acc === null || acc === undefined || !Number.isFinite(Number(acc))) {
+    detailAccOriginal.textContent = '—';
+    detailAccStacc.textContent = '—';
+    detailAccStacc.style.color = '#94a3b8';
+    return;
+  }
+  const accValue = Number(acc);
+  const stacc = calcSTACC(accValue / 100, item && item.yellowRatio || 0);
+  const staccPct = stacc === null ? null : stacc * 100;
+  detailAccOriginal.textContent = accValue.toFixed(2) + '%';
+  detailAccStacc.textContent = staccPct === null ? '—' : staccPct.toFixed(2) + '%';
+  detailAccStacc.style.color = stacc === null ? '#94a3b8' : getStaccColor(stacc);
+}
+
 function syncDetailAccEditor(item) {
   detailAccEditing = false;
-  if (!detailAccInput || !detailAccEditBtn) return;
   const acc = getDetailItemAcc(item);
+  updateDetailAccSummary(item, acc);
+  if (!detailAccInput || !detailAccEditBtn) return;
   detailAccInput.readOnly = true;
   detailAccInput.classList.remove('is-editing');
   detailAccInput.value = acc === null ? '' : acc.toFixed(2);
